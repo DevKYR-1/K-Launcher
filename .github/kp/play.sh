@@ -90,7 +90,7 @@ cp "$OUT/ui.xml" "$OUT/ui-after-wait.xml" 2>/dev/null || true
 
 if [ "$result" = local_dialog ]; then
   ui_has "file(s) missing or damaged" && log "the dialog says what is missing" || log "WARNING: the dialog text is not the expected one"
-  # "Microsoft login" button of the dialog: opens the Microsoft login page of the launcher
+  # "Microsoft login" button of the dialog (the screen dump has it as "MICROSOFT LOGIN"): opens the Microsoft login page
   if read -r x y <<< "$(ui_center_of 'Microsoft login')" && [ -n "${x:-}" ]; then
     adb shell input tap "$x" "$y"
     log "tapped 'Microsoft login' at $x,$y"

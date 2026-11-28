@@ -58,9 +58,8 @@ PY
 
 push_stub() {
   local dir="$GAME_HOME/.minecraft/versions/$VERSION_ID"
-  adb shell mkdir -p "$dir"
-  adb push "$OUT/stub-build/$VERSION_ID.jar" "$dir/$VERSION_ID.jar" > /dev/null
-  adb push "$OUT/stub-build/$VERSION_ID.json" "$dir/$VERSION_ID.json" > /dev/null
+  put_file "$OUT/stub-build/$VERSION_ID.jar" "$dir/$VERSION_ID.jar"
+  put_file "$OUT/stub-build/$VERSION_ID.json" "$dir/$VERSION_ID.json"
   adb shell ls -la "$dir"
 }
 

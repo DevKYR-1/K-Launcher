@@ -35,16 +35,17 @@ ui_dump() {
   fi
 }
 ui_has() { grep -q -F "$1" "$OUT/ui.xml" 2>/dev/null; }
-# "x y" of the center of the node whose text is exactly $1, from the last ui_dump
+# "x y" of the center of the node whose text is $1 (upper or lower case does not matter: the dump has the text of the
+# screen, so the button "Microsoft login" of a dialog shows up as "MICROSOFT LOGIN"), from the last ui_dump
 ui_center_of() {
   python3 - "$OUT/ui.xml" "$1" <<'PY'
 import re, sys
 xml = open(sys.argv[1], encoding="utf-8", errors="replace").read()
-key = sys.argv[2]
+key = sys.argv[2].casefold()
 for m in re.finditer(r"<node [^>]*>", xml):
     node = m.group(0)
     text = re.search(r'\btext="([^"]*)"', node)
-    if text and text.group(1) == key:
+    if text and text.group(1).casefold() == key:
         b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
         l, t, r, bt = map(int, b.groups())
         print((l + r) // 2, (t + bt) // 2)
@@ -77,16 +78,21 @@ sys.exit(1)
 PY
 }
 # Tap the view with the resource id $1. The screen is dumped again every time, so the position is the current one.
+# A busy emulator makes the system launcher show "isn't responding" again and again (every one of them covers the app
+# and swallows the tap), so such a dialog is closed inside the loop and the view is looked for again.
 tap_id() {
   local xy x y try
-  for try in 1 2 3; do
-    if ui_dump && xy="$(ui_center_of_id "$1")" && [ -n "$xy" ]; then
-      read -r x y <<< "$xy"
-      adb shell input tap "$x" "$y"
-      log "tapped $1 at $x,$y"
-      return 0
+  for try in $(seq 1 10); do
+    if ui_dump; then
+      if anr_dialog_close; then sleep 1; continue; fi
+      if xy="$(ui_center_of_id "$1")" && [ -n "$xy" ]; then
+        read -r x y <<< "$xy"
+        adb shell input tap "$x" "$y"
+        log "tapped $1 at $x,$y"
+        return 0
+      fi
     fi
-    sleep 2
+    sleep 3
   done
   log "view $1 not found"
   return 1
@@ -244,10 +250,28 @@ for prof in data.get("profiles", {}).values():
         prof["lastVersionId"] = ver
 json.dump(data, open(path, "w"))
 PY
-    adb push "$tmp" "$PROFILES" > /dev/null 2>&1
+    put_file "$tmp" "$PROFILES"
     log "profile version set to $1"
   else
     log "could not read $PROFILES (continuing with the default version)"
   fi
   rm -f "$tmp"
+}
+
+# Put a local file into the game folder of the app. "adb push" would make the file (and the folders it creates) belong to
+# the shell user, and the app could not write to them any more: a Java 17 / 21 game made the launcher save the profile
+# file and it failed with "open failed: EACCES" (a result of the test, not of the app). run-as writes the file as the app
+# itself, which is what happens on a real device. The release build of the original app is not debuggable, run-as does
+# not work for it, and adb push is the fallback.
+put_file() {
+  local src="$1" dst="$2" want got
+  want="$(wc -c < "$src" | tr -d ' ')"
+  adb shell "run-as $PKG sh -c 'mkdir -p \"$(dirname "$dst")\" && cat > \"$dst\"'" < "$src" > "$OUT/put-file.txt" 2>&1
+  got="$(adb shell stat -c %s "$dst" 2>/dev/null | tr -d '\r')"
+  if [ "$got" = "$want" ]; then
+    return 0
+  fi
+  log "could not write $dst as the app ($(head -c 150 "$OUT/put-file.txt" | tr '\n' ' ')), using adb push"
+  adb shell mkdir -p "$(dirname "$dst")"
+  adb push "$src" "$dst" > /dev/null 2>&1
 }
