@@ -16,12 +16,18 @@
     <color name="kp_line_unselected">#6A5A92</color>
 
     <color name="minebutton_color">@color/kp_magenta</color>
-    <color name="background_app">#08030F</color>
+    <color name="background_app">#0B0614</color>
     <color name="divider">@color/background_overlay</color>
     <color name="background_overlay">#3A1A6B</color>
-    <color name="background_status_bar">#10061E</color>
-    <color name="background_bottom_bar">#14082A</color>
+    <color name="background_status_bar">#170D2B</color>
+    <color name="background_bottom_bar">#120A22</color>
     <color name="background_menu">#160D2B</color>
+
+    <!-- Cards and panels (the layers of the launcher, from the dark page to the light card). The app bar uses
+         background_status_bar, the side / bottom panel background_bottom_bar -->
+    <color name="kp_card">#1D1233</color>
+    <color name="kp_card_pressed">#2C1B4C</color>
+    <color name="kp_card_stroke">#2B1B4A</color>
 
     <color name="primary_text">#FFFFFF</color>
     <color name="secondary_text">#BDA7E6</color>

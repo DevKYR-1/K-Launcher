@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Landscape: the account card is drawn over the right panel of the main menu, so it is shown on that page only -->
+    <bool name="kp_account_in_panel">false</bool>
+</resources>

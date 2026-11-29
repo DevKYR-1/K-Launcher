@@ -258,20 +258,19 @@ PY
   rm -f "$tmp"
 }
 
-# Put a local file into the game folder of the app. "adb push" would make the file (and the folders it creates) belong to
-# the shell user, and the app could not write to them any more: a Java 17 / 21 game made the launcher save the profile
-# file and it failed with "open failed: EACCES" (a result of the test, not of the app). run-as writes the file as the app
-# itself, which is what happens on a real device. The release build of the original app is not debuggable, run-as does
-# not work for it, and adb push is the fallback.
+# Put a local file into the game folder of the app. "adb push" makes the file belong to the shell user (mode 644), and the
+# app cannot write to it any more: a Java 17 / 21 game makes the launcher save launcher_profiles.json, and that failed
+# with "open failed: EACCES" (a result of the test, not of the app: on a real device the app creates its own files).
+# So the file is copied once more as the app itself (run-as; the app may create files in its own folder and may
+# delete files in it) and the copy replaces the pushed file. (run-as cannot create the folders, mkdir -p on /sdcard/Android
+# is refused for it: the folders are made with adb.) The owner is written to the log.
 put_file() {
-  local src="$1" dst="$2" want got
-  want="$(wc -c < "$src" | tr -d ' ')"
-  adb shell "run-as $PKG sh -c 'mkdir -p \"$(dirname "$dst")\" && cat > \"$dst\"'" < "$src" > "$OUT/put-file.txt" 2>&1
-  got="$(adb shell stat -c %s "$dst" 2>/dev/null | tr -d '\r')"
-  if [ "$got" = "$want" ]; then
-    return 0
-  fi
-  log "could not write $dst as the app ($(head -c 150 "$OUT/put-file.txt" | tr '\n' ' ')), using adb push"
+  local src="$1" dst="$2" owner
   adb shell mkdir -p "$(dirname "$dst")"
   adb push "$src" "$dst" > /dev/null 2>&1
+  if ! adb shell "run-as $PKG sh -c 'cp \"$dst\" \"$dst.kp\" && rm -f \"$dst\" && mv \"$dst.kp\" \"$dst\"'" > "$OUT/put-file.txt" 2>&1; then
+    log "could not copy $(basename "$dst") as the app: $(head -c 200 "$OUT/put-file.txt" | tr '\n' ' ')"
+  fi
+  owner="$(adb shell stat -c %U "$dst" 2>/dev/null | tr -d '\r')"
+  log "$(basename "$dst") belongs to '$owner' ($(adb shell stat -c %s "$dst" 2>/dev/null | tr -d '\r') bytes)"
 }

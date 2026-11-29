@@ -30,20 +30,20 @@ public class LauncherMenuButton extends ExtendedButton {
     }
 
 
-    /** Set style stuff */
+    /** Set style stuff: a rounded card with an icon, then the label (the background comes from the style) */
     private void setSettings(){
         Resources resources = getContext().getResources();
 
-        int padding = resources.getDimensionPixelSize(R.dimen._22sdp);
+        int padding = resources.getDimensionPixelSize(R.dimen.kp_card_padding);
         setCompoundDrawablePadding(padding);
-        setPaddingRelative(padding, 0, 0, 0);
+        setPaddingRelative(padding, 0, padding / 2, 0);
         setGravity(Gravity.CENTER_VERTICAL);
 
         setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimensionPixelSize(R.dimen._12ssp));
 
         // Set drawable size
         int[] sizes = getExtendedViewData().getSizeCompounds();
-        sizes[0] = resources.getDimensionPixelSize(R.dimen._30sdp);
+        sizes[0] = resources.getDimensionPixelSize(R.dimen.kp_card_icon);
         getExtendedViewData().setSizeCompounds(sizes);
         postProcessDrawables();
     }

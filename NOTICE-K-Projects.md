@@ -18,6 +18,14 @@ This modified version is distributed under the same license.
 - New views `AnimatedLogoView` and `NeonStripView` (package `net.kdt.pojavlaunch.kprojects`) and the header / strips that use them
   (`layout/fragment_launcher.xml`, `layout-land/fragment_launcher.xml`, both `activity_pojav_launcher.xml`).
 - A credit line to PojavLauncher on the main menu.
+- Zalith-style layout: an app bar (emblem, name, settings), rounded cards for the menu entries, the account as a card and a
+  panel with the version of the game and a wide play button; in landscape the cards are on the left and the account / logo /
+  version / play button in a panel on the right (`layout/` and `layout-land/` of `activity_pojav_launcher.xml` and
+  `fragment_launcher.xml`, `drawable/kp_card.xml`, `drawable/kp_card_static.xml`, `drawable/mine_button_background.xml`, the
+  `kp_*` dimensions and colors, `KPBaseTheme` in `values/styles.xml`). The arrangement is inspired by the look of
+  ZalithLauncher (GPL-3.0, https://github.com/ZalithLauncher/ZalithLauncher). **No code, layout file, icon, image or name of
+  Zalith Launcher was copied**: the layouts were written from scratch with the existing view ids, colors and logo of K-Projects.
+  K-Projects is not affiliated with Zalith Launcher or its authors.
 - Background color of `MineEditText`.
 - Build workflow (`.github/workflows/android.yml`): the Java 8/17/21 runtimes come from the last official PojavLauncher release APK
   (the old JRE CI artifacts have expired), the Google Play steps were removed, and the debug APK is attached to a pre-release.
@@ -74,7 +82,9 @@ This is a summary, not legal advice. Read the license text yourself.
 ## Türkçe özet
 
 K-Projects, LGPLv3 lisanslı PojavLauncher'ın (Boardwalk tabanlı) yeniden tasarlanmış hâlidir:
-renkler, düğme grafikleri, ikonlar, uygulama adı ve animasyonlu logo. Oyunu başlatan kod (Java ortamı, çizim motorları, kontroller) değişmedi.
+renkler, düğme grafikleri, ikonlar, uygulama adı ve animasyonlu logo. Ana ekran ZalithLauncher'dan esinlenen bir düzene geçti
+(üstte başlık çubuğu, yuvarlak köşeli kartlar, hesap/sürüm/Oyna paneli); Zalith'ten kod, dosya, ikon veya isim alınmadı, düzen sıfırdan yazıldı.
+Oyunu başlatan kod (Java ortamı, çizim motorları, kontroller) değişmedi.
 İndirme ve hesap/giriş kodu onarıldı: Local hesapla Oyna'ya basınca çıkan "Download failed" hatasının nedeni, upstream'in bilerek koyduğu bir kural
 (Local hesap oyun dosyası indiremez). Bu kural korundu; artık anlaşılır bir pencere çıkıyor ve Microsoft ile giriş yapmayı öneriyor.
 Ayrıca indirme motoru (HTTP durum kodları, yeniden deneme, `.part` ile güvenli yazma, SHA-1 doğrulama), Microsoft oturum yenileme ve

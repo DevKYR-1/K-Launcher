@@ -3,7 +3,7 @@
 <h1 align="center">K-Projects</h1>
 
 **K-Projects is a re-skinned build of [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher)**, which is based on [Boardwalk](https://github.com/zhuowei/Boardwalk).
-The interface is new: neon theme, button graphics, icons, app name and an animated logo. The game download and the account/login code were also repaired (clear error messages, retries, SHA-1 checks, a log file, Microsoft session handling); the code that starts the game (Java runtime, renderers, controls) was not touched.
+The interface is new: neon theme, button graphics, icons, app name and an animated logo, in a card-based layout inspired by the look of ZalithLauncher (an app bar, rounded cards, an account card and a version / play panel; nothing of Zalith's code, layouts or images was copied). The game download and the account/login code were also repaired (clear error messages, retries, SHA-1 checks, a log file, Microsoft session handling); the code that starts the game (Java runtime, renderers, controls) was not touched.
 See [NOTICE-K-Projects.md](./NOTICE-K-Projects.md) for the list of changes and what the LGPLv3 asks of you.
 
 **Accounts:** a *Local* account is offline. By the launcher's own rule it cannot download game files and it does not pretend to own the game: it can start versions that are already installed, and it cannot join online-mode servers. To install a version, sign in once with a Microsoft account that owns Minecraft: Java Edition and press *Play*; afterwards the Local account can start it offline. (A Microsoft account without the game can use the Demo mode only.)

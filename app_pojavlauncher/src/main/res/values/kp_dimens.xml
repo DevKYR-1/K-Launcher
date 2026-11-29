@@ -1,5 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <dimen name="kp_logo_height">184dp</dimen>
+    <dimen name="kp_logo_height">150dp</dimen>
     <dimen name="kp_strip_height">3dp</dimen>
+
+    <!-- Zalith-like layout: app bar, rounded cards, a panel with the account, the version and the play button -->
+    <dimen name="kp_app_bar_height">56dp</dimen>
+    <dimen name="kp_account_height">56dp</dimen>
+    <dimen name="kp_card_height">56dp</dimen>
+    <dimen name="kp_card_radius">14dp</dimen>
+    <dimen name="kp_card_icon">28dp</dimen>
+    <dimen name="kp_card_padding">18dp</dimen>
+    <dimen name="kp_gap">12dp</dimen>
+    <!-- Landscape: the space the account card takes at the top of the right panel -->
+    <dimen name="kp_panel_top_offset">80dp</dimen>
 </resources>

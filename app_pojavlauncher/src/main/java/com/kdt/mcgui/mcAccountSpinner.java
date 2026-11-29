@@ -162,8 +162,10 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
 
     @SuppressLint("ClickableViewAccessibility")
     private void init(){
-        // Set visual properties
-        setBackgroundColor(getResources().getColor(R.color.background_status_bar));
+        // Set visual properties: a rounded card. The outline clips the login bar (drawn along the bottom edge)
+        // to the rounded corners
+        setBackgroundResource(R.drawable.kp_card_static);
+        setClipToOutline(true);
         mLoginBarPaint.setColor(getResources().getColor(R.color.minebutton_color));
         mLoginBarPaint.setStrokeWidth(getResources().getDimensionPixelOffset(R.dimen._2sdp));
 

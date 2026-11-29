@@ -2,6 +2,7 @@ package net.kdt.pojavlaunch.utils;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Rule;
@@ -64,5 +65,20 @@ public class LauncherLogTest {
         LauncherLog.write(log, "T", "message", new IllegalStateException("x"));
         assertFalse(log.exists());
         assertEquals(0, notAFolder.length());
+    }
+
+    @Test
+    public void deviceSummary_hasWhatABugReportNeeds() {
+        String line = LauncherLog.deviceSummary("Google", "Pixel 9", "16", 36, "[arm64-v8a]", 16384, 11800, "1.0");
+        assertEquals("Google Pixel 9, Android 16 (API 36), ABI [arm64-v8a], memory page 16384 bytes, RAM 11800 MB, launcher 1.0", line);
+    }
+
+    @Test
+    public void pageSizeWarning_isOnlyForPagesBiggerThan4Kb() {
+        assertNull(LauncherLog.pageSizeWarning(4096));
+        assertNull("a page size that could not be read (-1) is not a warning", LauncherLog.pageSizeWarning(-1));
+        String warning = LauncherLog.pageSizeWarning(16384);
+        assertTrue(warning, warning.contains("16 KB memory pages"));
+        assertTrue(warning, warning.contains("dlopen failed"));
     }
 }

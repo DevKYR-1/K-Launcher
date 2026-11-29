@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <dimen name="kp_logo_height">84dp</dimen>
+    <dimen name="kp_app_bar_height">48dp</dimen>
+    <dimen name="kp_account_height">48dp</dimen>
+    <dimen name="kp_card_height">48dp</dimen>
+    <dimen name="kp_card_icon">24dp</dimen>
+    <dimen name="kp_card_padding">16dp</dimen>
+    <dimen name="kp_panel_top_offset">72dp</dimen>
 </resources>

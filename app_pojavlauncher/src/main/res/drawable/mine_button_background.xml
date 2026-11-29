@@ -1,6 +1,30 @@
 <?xml version="1.0" encoding="utf-8" ?>
+<!-- The main button of the launcher (MineButton): rounded, the violet-to-magenta of the K-Projects logo.
+     It used to be the stone-textured Minecraft button (mine_button_focused / mine_button_unfocused) -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_pressed="true" android:drawable="@drawable/mine_button_focused" />
-    <item android:state_enabled="false" android:drawable="@drawable/mine_button_focused" />
-    <item android:drawable="@drawable/mine_button_unfocused" />
+    <item android:state_enabled="false">
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/kp_card_radius" />
+            <solid android:color="@color/kp_card_pressed" />
+        </shape>
+    </item>
+    <item>
+        <ripple android:color="#55FFFFFF">
+            <item>
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/kp_card_radius" />
+                    <gradient
+                        android:angle="0"
+                        android:endColor="@color/kp_magenta"
+                        android:startColor="@color/kp_violet" />
+                </shape>
+            </item>
+            <item android:id="@android:id/mask">
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/kp_card_radius" />
+                    <solid android:color="#FFFFFFFF" />
+                </shape>
+            </item>
+        </ripple>
+    </item>
 </selector>

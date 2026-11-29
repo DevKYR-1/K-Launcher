@@ -4,7 +4,9 @@ name: KP game test (emulator)
 # this job, it is NOT Minecraft) is installed in the launcher folder; the job creates a Local account, presses PLAY and
 # checks that the Java runtime (8 / 17 / 21) starts, that the game process stays alive and that the launcher ends cleanly.
 # The last matrix entry runs the same test with the original PojavLauncher release as a control: if the original behaves
-# the same way, a problem comes from the test machine (an emulator) and not from K-Projects.
+# the same way, a problem comes from the test machine (an emulator) and not from K-Projects. (The "gladiolus" build of the
+# original is a debug build too, its package name is net.kdt.pojavlaunch.debug: the first run looked for the package
+# net.kdt.pojavlaunch, monkey found no activity and the test ended at the home screen.)
 # Output (screenshots, UI dumps, logs) is pushed to the "ci-game-<id>" branches. It does not change the app.
 
 on:
@@ -32,7 +34,7 @@ jobs:
           - { id: k-projects-java8,  java: 8,  pkg: net.kdt.pojavlaunch.debug, apk: "" }
           - { id: k-projects-java17, java: 17, pkg: net.kdt.pojavlaunch.debug, apk: "" }
           - { id: k-projects-java21, java: 21, pkg: net.kdt.pojavlaunch.debug, apk: "" }
-          - { id: original-java8,    java: 8,  pkg: net.kdt.pojavlaunch,       apk: "https://github.com/PojavLauncherTeam/PojavLauncher/releases/download/gladiolus/PojavLauncher.apk" }
+          - { id: original-java8,    java: 8,  pkg: net.kdt.pojavlaunch.debug, apk: "https://github.com/PojavLauncherTeam/PojavLauncher/releases/download/gladiolus/PojavLauncher.apk" }
     steps:
       - uses: actions/checkout@v4
 

@@ -1,56 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The frame of the launcher (portrait): app bar, the account card, the page (a fragment) and the progress bar -->
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/transparent">
+    android:background="@color/background_app">
 
-    <com.kdt.mcgui.mcAccountSpinner
-        android:id="@+id/account_spinner"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/_52sdp"
-
-        android:dropDownWidth="@dimen/_250sdp"
-        android:dropDownVerticalOffset="@dimen/_52sdp"
-
+    <!-- App bar: emblem, name and the settings / home button -->
+    <View
+        android:id="@+id/kp_app_bar"
+        android:layout_width="0dp"
+        android:layout_height="@dimen/kp_app_bar_height"
+        android:background="@color/background_status_bar"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
+
+    <ImageView
+        android:id="@+id/kp_app_icon"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginStart="16dp"
+        android:contentDescription="@string/app_short_name"
+        android:src="@drawable/kp_emblem"
+        app:layout_constraintBottom_toBottomOf="@id/kp_app_bar"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@id/kp_app_bar" />
+
+    <TextView
+        android:id="@+id/kp_app_title"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="@string/app_short_name"
+        android:textColor="@color/primary_text"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="@id/kp_app_bar"
+        app:layout_constraintEnd_toStartOf="@id/setting_button"
+        app:layout_constraintStart_toEndOf="@id/kp_app_icon"
+        app:layout_constraintTop_toTopOf="@id/kp_app_bar" />
 
     <ImageButton
         android:id="@+id/setting_button"
-        android:layout_width="@dimen/_52sdp"
-        android:layout_height="@dimen/_52sdp"
-        android:background="?attr/selectableItemBackground"
-        android:src="@drawable/ic_menu_settings"
+        android:layout_width="@dimen/kp_app_bar_height"
+        android:layout_height="@dimen/kp_app_bar_height"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:padding="14dp"
         android:scaleType="fitCenter"
-        android:paddingVertical="@dimen/_8sdp"
-
+        android:src="@drawable/ic_menu_settings"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
+
+    <net.kdt.pojavlaunch.kprojects.NeonStripView
+        android:id="@+id/kp_top_strip"
+        android:layout_width="0dp"
+        android:layout_height="@dimen/kp_strip_height"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/kp_app_bar" />
+
+    <!-- The account: a card under the app bar, on every page -->
+    <com.kdt.mcgui.mcAccountSpinner
+        android:id="@+id/account_spinner"
+        android:layout_width="0dp"
+        android:layout_height="@dimen/kp_account_height"
+        android:layout_marginStart="@dimen/kp_gap"
+        android:layout_marginTop="@dimen/kp_gap"
+        android:layout_marginEnd="@dimen/kp_gap"
+        android:dropDownVerticalOffset="@dimen/kp_account_height"
+        android:dropDownWidth="@dimen/_250sdp"
+        android:popupBackground="@drawable/kp_card_static"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/kp_top_strip" />
 
     <!-- Holding most of the dynamic content -->
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/container_fragment"
-
         android:layout_width="match_parent"
         android:layout_height="0dp"
+        android:layout_marginTop="8dp"
         app:layout_constraintBottom_toTopOf="@+id/progress_layout"
         app:layout_constraintTop_toBottomOf="@+id/account_spinner" />
-    <net.kdt.pojavlaunch.kprojects.NeonStripView
-        android:id="@+id/kp_top_strip"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/kp_strip_height"
-        app:layout_constraintTop_toBottomOf="@+id/account_spinner" />
-
 
     <com.kdt.mcgui.ProgressLayout
         android:id="@+id/progress_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-
         app:layout_constraintBottom_toBottomOf="parent" />
-
-
-
 
 </androidx.constraintlayout.widget.ConstraintLayout>
