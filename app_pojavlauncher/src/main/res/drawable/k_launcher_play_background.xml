@@ -3,9 +3,9 @@
     <corners android:radius="14dp" />
     <gradient
         android:angle="0"
-        android:startColor="#6957E8"
-        android:centerColor="#5268E8"
-        android:endColor="#3286F6"
+        android:startColor="#008CFF"
+        android:centerColor="#00B8F2"
+        android:endColor="#00E5E5"
         android:type="linear" />
     <padding
         android:left="16dp"
