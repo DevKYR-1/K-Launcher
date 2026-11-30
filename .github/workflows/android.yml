@@ -31,7 +31,7 @@ jobs:
       - name: Get LTW
         run: |
           cd app_pojavlauncher/libs
-          wget --fail --location --retry-connrefused --tries=3 https://github.com/PojavLauncherTeam/LTW/releases/latest/download/ltw-release.aar
+          curl --fail --location --retry 3 --retry-all-errors --output ltw-release.aar https://github.com/PojavLauncherTeam/LTW/releases/latest/download/ltw-release.aar
 
       - name: Get JRE 8
         uses: dawidd6/action-download-artifact@v9
