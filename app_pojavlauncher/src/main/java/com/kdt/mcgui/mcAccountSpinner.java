@@ -253,9 +253,12 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
 
             mAccountList.add(getContext().getString(R.string.main_add_account));
             File accountFolder = new File(Tools.DIR_ACCOUNT_NEW);
-            if(accountFolder.exists()){
-                for (String fileName : accountFolder.list()) {
-                    mAccountList.add(fileName.substring(0, fileName.length() - 5));
+            if(accountFolder.isDirectory()){
+                String[] accountFiles = accountFolder.list((dir, name) -> name.endsWith(".json"));
+                if(accountFiles != null){
+                    for (String fileName : accountFiles) {
+                        mAccountList.add(fileName.substring(0, fileName.length() - 5));
+                    }
                 }
             }
         }
@@ -370,9 +373,13 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
                 String username = super.getItem(position);
                 Drawable accountHead = mImageCache.get(username);
                 if (accountHead == null){
-                    accountHead = new BitmapDrawable(parent.getResources(), MinecraftAccount.getSkinFace(username));
-                    mImageCache.put(username, accountHead);
+                    Bitmap skinFace = MinecraftAccount.getSkinFace(username);
+                    if(skinFace != null){
+                        accountHead = new BitmapDrawable(parent.getResources(), skinFace);
+                        mImageCache.put(username, accountHead);
+                    }
                 }
+                // Local accounts and accounts without a cached skin legitimately have no head image.
                 textview.setCompoundDrawables(accountHead, null, null, null);
 
                 deleteButton.setVisibility(View.VISIBLE);
