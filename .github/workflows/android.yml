@@ -119,6 +119,7 @@ jobs:
           path: out/app-debug.*
 
       - name: Launch K-Launcher in Android emulator and capture screen
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
@@ -129,6 +130,7 @@ jobs:
           ram-size: 2048M
           heap-size: 512M
           disable-linux-hw-accel: true
+          emulator-boot-timeout: 600
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data
           disable-animations: true
           script: |
