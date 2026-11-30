@@ -131,9 +131,20 @@ jobs:
             mkdir -p out/emulator
             adb install out/app-debug.apk
             adb shell am start -n net.kdt.pojavlaunch.debug/net.kdt.pojavlaunch.TestStorageActivity
-            sleep 45
-            adb exec-out screencap -p > out/emulator/k-launcher-ui.png
+            # Wait for the real launcher activity instead of relying on a fixed delay.
+            for attempt in $(seq 1 90); do
+              if adb shell dumpsys activity activities | grep -q 'LauncherActivity'; then
+                break
+              fi
+              sleep 2
+            done
             adb logcat -d -t 5000 > out/emulator/logcat.txt
+            if ! adb shell dumpsys activity activities | grep -q 'LauncherActivity'; then
+              echo "LauncherActivity did not become active before the 180-second timeout."
+              exit 1
+            fi
+            sleep 3
+            adb exec-out screencap -p > out/emulator/k-launcher-ui.png
             test -s out/emulator/k-launcher-ui.png
 
       - name: Upload emulator screenshot and logs
