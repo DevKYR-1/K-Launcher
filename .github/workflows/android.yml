@@ -73,9 +73,7 @@ jobs:
       - name: Build JRE JAR files
         run: |
           ./scripts/languagelist_updater.sh
-
           mkdir out
-          # Build JRE JAR files (security manager, etc...)
           gradle :jre_lwjgl3glfw:build --no-daemon
 
       - name: Set up JDK 17
@@ -98,7 +96,6 @@ jobs:
 
       - name: Build Debug .apk
         run: |
-          # Build the launcher (runtime bundles are optional in fork builds)
           gradle :app_pojavlauncher:assembleDebug
           mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/app-debug.apk
 
@@ -109,6 +106,7 @@ jobs:
           rm -rf app_pojavlauncher/src/main/assets/components/jre-21
           gradle assembleDebug
           mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/app-debug-noruntime.apk
+
       - name: Gen md5sums
         run: |
           md5sum out/app-debug.apk > out/app-debug.md5
@@ -119,6 +117,32 @@ jobs:
         with:
           name: app-debug
           path: out/app-debug.*
+
+      - name: Launch K-Launcher in Android emulator and capture screen
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: |
+            mkdir -p out/emulator
+            adb install out/app-debug.apk
+            adb shell am start -n net.kdt.pojavlaunch.debug/net.kdt.pojavlaunch.TestStorageActivity
+            sleep 45
+            adb exec-out screencap -p > out/emulator/k-launcher-ui.png
+            adb logcat -d -t 5000 > out/emulator/logcat.txt
+            test -s out/emulator/k-launcher-ui.png
+
+      - name: Upload emulator screenshot and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k-launcher-emulator-capture
+          path: out/emulator/
+          if-no-files-found: warn
 
       - name: Upload AAB
         if: github.repository_owner == 'PojavLauncherTeam' && github.ref_name == 'v3_openjdk'
@@ -143,4 +167,3 @@ jobs:
         with:
           name: app-debug-noruntime
           path: out/app-debug-noruntime.*
-
