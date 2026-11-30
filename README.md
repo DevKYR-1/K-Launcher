@@ -4,7 +4,7 @@
 
 ### Minecraft: Java Edition on Android
 
-**A modern Android launcher with a violet-blue identity.**
+**A modern Android launcher with an electric-blue and cyan identity.**
 
 [![Android CI](https://github.com/DevKYR-1/K-Launcher/actions/workflows/android.yml/badge.svg?branch=v3_openjdk)](https://github.com/DevKYR-1/K-Launcher/actions/workflows/android.yml)
 [![Platform](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)](#)
@@ -21,7 +21,7 @@
 
 **K-Launcher** is an Android launcher project built around the PojavLauncher codebase. Its goal is to provide a practical way to run **Minecraft: Java Edition** on supported Android devices, with a refreshed interface and a distinct K-Projects visual identity.
 
-The project combines the underlying Java-on-Android launcher infrastructure with a dark interface, violet-blue accents, configurable touch controls and launcher utilities.
+The project combines the underlying Java-on-Android launcher infrastructure with a deep-navy interface, electric-blue and cyan accents, configurable touch controls and launcher utilities.
 
 > K-Launcher is an independent community project. It is not an official Minecraft, Mojang, Microsoft, or PojavLauncherTeam product.
 
@@ -29,7 +29,7 @@ The project combines the underlying Java-on-Android launcher infrastructure with
 
 | Area | Details |
 |---|---|
-| **Launcher interface** | Dark surfaces with violet-blue accent colors |
+| **Launcher interface** | Deep-navy surfaces with electric-blue and cyan accents |
 | **Minecraft versions** | Version selection through the launcher |
 | **Java runtimes** | Runtime management and Java-version compatibility |
 | **Graphics** | Available renderer options include GL4ES, Zink and LTW |
@@ -41,14 +41,14 @@ The project combines the underlying Java-on-Android launcher infrastructure with
 
 ## 🎨 Visual identity
 
-K-Launcher uses a dark interface palette with violet and blue accents.
+K-Launcher uses a deep-navy interface palette with electric-blue and cyan accents.
 
 | Color | Hex |
 |---|---|
-| Background | `#10111B` |
-| Surface | `#202139` |
-| Violet | `#6957E8` |
-| Blue | `#3286F6` |
+| Background | `#050B1C` |
+| Surface | `#0D1830` |
+| Electric blue | `#008CFF` |
+| Cyan | `#00E5E5` |
 | Primary text | `#F7F7FF` |
 
 ## 📱 Compatibility
