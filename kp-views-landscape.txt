@@ -1,0 +1,2 @@
+net.kdt.pojavlaunch.kprojects.NeonStripView{2a15a78 V.ED..... ........ 0,132-2204,140 #7f0a0146 app:id/kp_top_strip}
+net.kdt.pojavlaunch.kprojects.AnimatedLogoView{4115cb V.ED..... ........ 1411,198-2204,404 #7f0a0142 app:id/kp_logo}
