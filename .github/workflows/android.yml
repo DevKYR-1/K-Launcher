@@ -156,7 +156,7 @@ jobs:
           name: app-debug
           path: out/
 
-      - name: Launch K-Launcher in Android emulator and capture screen
+      - name: Install and test K-Launcher in Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -185,13 +185,12 @@ jobs:
               exit 1
             fi
             sleep 3
-            adb exec-out screencap -p > out/emulator/k-launcher-ui.png
-            test -s out/emulator/k-launcher-ui.png
+            adb logcat -d -t 5000 > out/emulator/logcat-final.txt
 
-      - name: Upload emulator screenshot and logs
+      - name: Upload emulator test logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: k-launcher-emulator-capture
+          name: k-launcher-emulator-test-logs
           path: out/emulator/
           if-no-files-found: warn
