@@ -1,0 +1,13 @@
+  Window #0 Window{d7c85e6 u0 ScreenDecorOverlayBottom}:
+  Window #1 Window{c5b230e u0 ScreenDecorOverlay}:
+  Window #2 Window{29a1f5c u0 SecondaryHomeHandle0}:
+  Window #3 Window{89b1191 u0 EdgeBackGestureHandler0}:
+  Window #4 Window{910a6f7 u0 NavigationBar0}:
+  Window #5 Window{e2a2891 u0 NotificationShade}:
+  Window #6 Window{7500982 u0 StatusBar}:
+  Window #7 Window{9fcb29b u0 ShellDropTarget}:
+  Window #8 Window{4273c91 u0 InputMethod}:
+  Window #9 Window{fbf497e u0 net.kdt.pojavlaunch.debug/net.kdt.pojavlaunch.LauncherActivity}:
+  Window #10 Window{4b800d0 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}:
+  Window #11 Window{74c0f2a u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}:
+  Window #12 Window{5502290 u0 com.android.systemui.wallpapers.ImageWallpaper}:

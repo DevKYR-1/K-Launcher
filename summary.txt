@@ -1,0 +1,1 @@
+version=1.18.2 result=ok crashed=no logged=yes ms_login=opened
