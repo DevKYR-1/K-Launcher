@@ -1,0 +1,1 @@
+java=8 pkg=net.kdt.pojavlaunch.debug result=ui_step_failed_play_button started_after=nones alive_for=0s stub=yes finished=yes gl=ok crashed=no

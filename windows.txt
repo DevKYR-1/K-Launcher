@@ -1,0 +1,12 @@
+  Window #0 Window{877dd9 u0 ScreenDecorOverlayBottom}:
+  Window #1 Window{2bbfba1 u0 ScreenDecorOverlay}:
+  Window #2 Window{b59f49f u0 SecondaryHomeHandle0}:
+  Window #3 Window{4cd8a6 u0 EdgeBackGestureHandler0}:
+  Window #4 Window{4895049 u0 NavigationBar0}:
+  Window #5 Window{1329f10 u0 NotificationShade}:
+  Window #6 Window{efe5b18 u0 StatusBar}:
+  Window #7 Window{8eb81a u0 ShellDropTarget}:
+  Window #8 Window{c35dcd0 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}:
+  Window #9 Window{86b2e58 u0 InputMethod}:
+  Window #10 Window{a8c9388 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}:
+  Window #11 Window{9202110 u0 com.android.systemui.wallpapers.ImageWallpaper}:
