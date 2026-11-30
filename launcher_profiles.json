@@ -1,0 +1,12 @@
+{
+  "analyticsFailcount": 0,
+  "profiles": {
+    "59959f1e-914f-41ae-a94d-ae886d69a6f5": {
+      "javaDir": "pojav://Internal-21",
+      "lastVersionId": "1.21.1",
+      "logConfigIsXML": false,
+      "name": "(Default)"
+    }
+  },
+  "profilesWereMigrated": false
+}
