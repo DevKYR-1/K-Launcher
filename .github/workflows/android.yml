@@ -113,6 +113,7 @@ jobs:
           path: out/app-debug.*
 
       - name: Upload AAB
+        if: github.repository_owner == 'PojavLauncherTeam' && github.ref_name == 'v3_openjdk'
         uses: actions/upload-artifact@v4
         with:
           name: app-release-aab
