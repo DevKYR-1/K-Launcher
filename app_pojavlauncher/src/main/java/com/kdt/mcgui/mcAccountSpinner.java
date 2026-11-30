@@ -209,7 +209,7 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
 
     /** Allows checking whether we have an online account */
     public boolean isAccountOnline(){
-        return mSelectecAccount != null && !mSelectecAccount.accessToken.equals("0");
+        return mSelectecAccount != null && mSelectecAccount.accessToken != null && !mSelectecAccount.accessToken.equals("0");
     }
 
     public MinecraftAccount getSelectedAccount(){
