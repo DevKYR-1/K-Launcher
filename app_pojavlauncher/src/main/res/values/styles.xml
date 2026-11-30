@@ -3,6 +3,8 @@
     <!-- Light or not? -->
     <style name="AppTheme" parent="@style/Theme.AppCompat.NoActionBar">
         <item name="windowNoTitle">true</item>
+        <item name="colorAccent">@color/k_launcher_purple</item>
+        <item name="android:colorAccent">@color/k_launcher_purple</item>
         <item name="windowActionBar">false</item>
         <item name="android:windowContentOverlay">@null</item>
         <item name="android:statusBarColor">@color/background_status_bar</item>
