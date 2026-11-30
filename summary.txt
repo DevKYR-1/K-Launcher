@@ -1,0 +1,1 @@
+java=8 pkg=net.kdt.pojavlaunch.debug result=account_not_created started_after=nones alive_for=0s stub=no finished=no gl=none crashed=no
