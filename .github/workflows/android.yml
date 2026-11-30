@@ -122,49 +122,6 @@ jobs:
           name: app-debug
           path: out/app-debug.*
 
-      - name: Launch K-Launcher in Android emulator and capture screen
-        continue-on-error: true
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 30
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          cores: 2
-          ram-size: 2048M
-          heap-size: 512M
-          disable-linux-hw-accel: true
-          emulator-boot-timeout: 600
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data
-          disable-animations: true
-          script: |
-            mkdir -p out/emulator
-            adb install out/app-debug.apk
-            adb shell am start -n net.kdt.pojavlaunch.debug/net.kdt.pojavlaunch.TestStorageActivity
-            # Wait for the real launcher activity instead of relying on a fixed delay.
-            for attempt in $(seq 1 90); do
-              if adb shell dumpsys activity activities | grep -q 'LauncherActivity'; then
-                break
-              fi
-              sleep 2
-            done
-            adb logcat -d -t 5000 > out/emulator/logcat.txt
-            if ! adb shell dumpsys activity activities | grep -q 'LauncherActivity'; then
-              echo "LauncherActivity did not become active before the 180-second timeout."
-              exit 1
-            fi
-            sleep 3
-            adb exec-out screencap -p > out/emulator/k-launcher-ui.png
-            test -s out/emulator/k-launcher-ui.png
-
-      - name: Upload emulator screenshot and logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: k-launcher-emulator-capture
-          path: out/emulator/
-          if-no-files-found: warn
-
       - name: Upload AAB
         if: github.repository_owner == 'PojavLauncherTeam' && github.ref_name == 'v3_openjdk'
         uses: actions/upload-artifact@v4
@@ -188,3 +145,53 @@ jobs:
         with:
           name: app-debug-noruntime
           path: out/app-debug-noruntime.*
+
+  emulator-test:
+    needs: build
+    runs-on: macos-15
+    steps:
+      - name: Download debug APK
+        uses: actions/download-artifact@v4
+        with:
+          name: app-debug
+          path: out/
+
+      - name: Launch K-Launcher in Android emulator and capture screen
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: arm64-v8a
+          profile: pixel_2
+          cores: 2
+          ram-size: 2048M
+          heap-size: 512M
+          emulator-boot-timeout: 600
+          emulator-options: -no-window -noaudio -no-boot-anim -no-snapshot -wipe-data
+          disable-animations: true
+          script: |
+            mkdir -p out/emulator
+            adb install out/app-debug.apk
+            adb shell am start -n net.kdt.pojavlaunch.debug/net.kdt.pojavlaunch.TestStorageActivity
+            for attempt in $(seq 1 90); do
+              if adb shell dumpsys activity activities | grep -q 'LauncherActivity'; then
+                break
+              fi
+              sleep 2
+            done
+            adb logcat -d -t 5000 > out/emulator/logcat.txt
+            if ! adb shell dumpsys activity activities | grep -q 'LauncherActivity'; then
+              echo "LauncherActivity did not become active before the 180-second timeout."
+              exit 1
+            fi
+            sleep 3
+            adb exec-out screencap -p > out/emulator/k-launcher-ui.png
+            test -s out/emulator/k-launcher-ui.png
+
+      - name: Upload emulator screenshot and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k-launcher-emulator-capture
+          path: out/emulator/
+          if-no-files-found: warn
