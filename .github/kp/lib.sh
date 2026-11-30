@@ -214,8 +214,8 @@ kp_start_app() {
   adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 2>&1 | tail -1
 }
 
-# Create a Local account the way a user does: account list -> Local account -> name -> log in
-kp_local_account() {
+# The steps of a user who makes a Local account: account list -> Local account -> name -> log in
+kp_local_account_steps() {
   must_tap account_spinner
   sleep 4
   shot 02-auth-method
@@ -232,6 +232,73 @@ kp_local_account() {
   sleep 6
   shot 05-after-login
   log "top activity: $(top_activity)"
+}
+
+# Create a Local account the way a user does. A busy emulator can swallow a tap (every "isn't responding" dialog does),
+# and then the test goes on without an account and PLAY only opens the list of accounts (this is what happened once and it
+# looked like a problem of the launcher). So the result is checked - the name is on the account card afterwards - and the
+# steps are repeated from a fresh start of the launcher, up to three times.
+kp_local_account() {
+  local attempt
+  for attempt in 1 2 3; do
+    kp_local_account_steps
+    sleep 2
+    if ui_dump && grep -q -E 'text="KProjectsTest" resource-id="[^"]*:id/account_item"' "$OUT/ui.xml"; then
+      log "the account exists (attempt $attempt)"
+      return 0
+    fi
+    log "the account is not on the account card after attempt $attempt"
+    shot "05-account-missing-$attempt"
+    cp "$OUT/ui.xml" "$OUT/ui-account-missing-$attempt.xml" 2>/dev/null || true
+    adb shell am force-stop "$PKG"
+    sleep 2
+    kp_start_app
+    sleep 25
+    dismiss_system_dialogs
+  done
+  log "giving up: the account could not be created"
+  finish "account_not_created"
+}
+
+# PLAY does nothing while the launcher still has a task of its own (the unpacking of the Java runtime after the first
+# start: "Tasks are in progress, please wait"), and a busy emulator needs minutes for it. The task bar of the launcher
+# (progress_layout) is gone when nothing runs, so wait for that.
+kp_wait_no_tasks() {
+  local limit="${1:-300}" waited=0
+  while [ "$waited" -lt "$limit" ]; do
+    if ui_dump && ! anr_dialog_close; then
+      if ! ui_center_of_id progress_layout > /dev/null 2>&1; then
+        log "no task of the launcher is running (waited ${waited}s)"
+        return 0
+      fi
+    fi
+    sleep 5
+    waited=$((waited + 5))
+  done
+  log "a task of the launcher still runs after ${limit}s"
+  return 1
+}
+
+# Press PLAY and make sure that the launcher has accepted the press: a tap can be swallowed by a dialog of the system.
+# The launcher writes "Checking the files of <version>" to launcher-log.txt as soon as it has accepted it.
+kp_press_play() {
+  local version="$1" attempt waited
+  kp_wait_no_tasks 300 || true
+  for attempt in 1 2 3 4; do
+    must_tap play_button
+    log "PLAY pressed for $version (attempt $attempt)"
+    for waited in 1 2 3 4 5 6 7 8; do
+      sleep 3
+      if adb shell grep -q "Checking the files of $version" "$LAUNCHER_LOG" 2>/dev/null; then
+        log "the launcher accepted PLAY"
+        return 0
+      fi
+    done
+    log "the launcher has not accepted PLAY yet"
+    kp_wait_no_tasks 120 || true
+  done
+  log "the launcher never logged the check of $version"
+  return 1
 }
 
 # Select the version of the default profile. The app has to be stopped, it writes the file itself.

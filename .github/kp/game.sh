@@ -109,7 +109,7 @@ adb logcat -c
 kp_start_app
 sleep 25
 shot 06-before-play
-must_tap play_button
+kp_press_play "$VERSION_ID" || log "continuing without a sign that PLAY was accepted"
 log "PLAY pressed (stand-in game for Java $JAVA)"
 
 # Phase 1: wait until the game process exists. Dialogs of the app that only ask for a click (for example the

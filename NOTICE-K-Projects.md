@@ -52,7 +52,12 @@ That rule was **kept** (it is the licence rule; nothing imitates a Microsoft acc
 - `utils/DownloadErrors.java`, `lifecycle/ContextAwareDoneListener.java`, `values*/strings.xml` (English and Turkish): the dialog shows what happened and what to do
   (no internet, file not found, verification failed, no space, Java runtime missing, unsupported version, rate limit, server error, Local account) plus one
   line of technical details; the stack trace stays behind "Show more".
-- `utils/LauncherLog.java`: technical details of failed downloads and logins go to `launcher-log.txt` in the game folder (rotated at 512 KB, never contains tokens).
+- `utils/LauncherLog.java`: technical details of failed downloads and logins go to `launcher-log.txt` in the game folder (rotated at 512 KB, never contains tokens);
+  the first line of every start says which device it is (model, Android, ABI, memory page size, RAM), because a crash on one phone and not on another is only
+  explainable with that (new phones can use 16 KB memory pages, the native libraries of this build are made for 4 KB).
+- `utils/BugReport.java`, `Tools.shareLog`: "Share logs" (main menu and the dialog that appears when the game ends with an error) sends one report file
+  (`K-Projects-report.txt`: device, settings, `launcher-log.txt`, the end of `latestlog.txt`, `latestcrash.txt`, the newest `hs_err_pid*.log`) instead of
+  `latestlog.txt` alone; access tokens, bearer tokens, web tokens and passwords are replaced by `[hidden]` before the file is written.
 - `authenticator/microsoft/MicrosoftBackgroundLogin.java`: connect/read time-outs (a dead network no longer blocks the login forever), no tokens or codes in
   the logs, a Minecraft profile that cannot be read because of a temporary error or an expired token is **not** treated as "does not own the game" any more
   (only HTTP 404 means that), the token lifetime is taken from the server, clear messages for no internet / session no longer valid / server error / rate limit.
@@ -63,7 +68,8 @@ That rule was **kept** (it is the licence rule; nothing imitates a Microsoft acc
   the Android CI workflow before the APK is built.
 
 The code that starts the game (Java runtime launch, renderers, controls, input) was not changed.
-The package name and `applicationId` (`net.kdt.pojavlaunch`) are unchanged.
+The Java package name (`net.kdt.pojavlaunch`) is unchanged. The debug APK has the `applicationId` `net.kdt.pojavlaunch.debug` (upstream's debug suffix), so it
+installs next to an official PojavLauncher and does not share its data.
 
 ## Upstream status
 

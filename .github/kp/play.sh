@@ -56,7 +56,7 @@ adb logcat -c
 kp_start_app
 sleep 25
 shot 06-before-play
-must_tap play_button
+kp_press_play "$VER" || log "continuing without a sign that PLAY was accepted"
 log "PLAY pressed for $VER"
 
 # Wait for the outcome: the dialog (expected), or the game / the old error screen (both unexpected)

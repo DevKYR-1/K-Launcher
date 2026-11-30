@@ -161,7 +161,9 @@ public class AnimatedLogoView extends View {
             // wide and short: emblem on the left, wordmark on the right
             side = availH;
             final float gap = side * 0.02f;
-            final float wordW = Math.max(side, Math.min(availW - side - gap, side * 2.3f));
+            // the orbit ring is wider than the emblem box: keep room for it, so that it is not cut at the edge of the view
+            final float ringOverhang = side * 0.06f;
+            final float wordW = Math.max(side, Math.min(availW - side - gap - 2f * ringOverhang, side * 2.3f));
             final float wordH = wordW / wordAspect;
             final float left = (w - (side + gap + wordW)) / 2f;
             mEmblemBox.set(left, pad, left + side, pad + side);

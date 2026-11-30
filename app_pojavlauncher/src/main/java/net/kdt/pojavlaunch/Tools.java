@@ -58,6 +58,7 @@ import net.kdt.pojavlaunch.multirt.MultiRTUtils;
 import net.kdt.pojavlaunch.multirt.Runtime;
 import net.kdt.pojavlaunch.plugins.FFmpegPlugin;
 import net.kdt.pojavlaunch.prefs.LauncherPreferences;
+import net.kdt.pojavlaunch.utils.BugReport;
 import net.kdt.pojavlaunch.utils.DateUtils;
 import net.kdt.pojavlaunch.utils.DownloadUtils;
 import net.kdt.pojavlaunch.utils.FileUtils;
@@ -1256,9 +1257,19 @@ public final class Tools {
         return runtime;
     }
 
-    /** Triggers the share intent chooser, with the latestlog file attached to it */
+    /**
+     * Triggers the share intent chooser, with a report attached to it: the device, the launcher log, the end of the
+     * game log and the crash files in one text file (see {@link BugReport}). If the report cannot be made, the
+     * latestlog file is shared as before.
+     */
     public static void shareLog(Context context){
-        openPath(context, new File(Tools.DIR_GAME_HOME, "latestlog.txt"), true);
+        File fileToShare = new File(Tools.DIR_GAME_HOME, "latestlog.txt");
+        try {
+            fileToShare = BugReport.create(context);
+        } catch (IOException | RuntimeException e) {
+            Log.w("shareLog", "Unable to make the report, sharing the game log only", e);
+        }
+        openPath(context, fileToShare, true);
     }
 
     /**

@@ -73,20 +73,30 @@ public final class LauncherLog {
             if(sDeviceLogged) return;
             sDeviceLogged = true;
         }
-        long pageSize = -1;
+        info("Device", describeDevice(context));
+        String warning = pageSizeWarning(memoryPageSize());
+        if(warning != null) info("Device", warning);
+    }
+
+    /** The size of a memory page of this device in bytes (4096 for most phones, 16384 for some new ones), or -1 */
+    public static long memoryPageSize() {
         try {
-            pageSize = Os.sysconf(OsConstants._SC_PAGESIZE);
-        } catch (Throwable ignored) {}
+            return Os.sysconf(OsConstants._SC_PAGESIZE);
+        } catch (Throwable ignored) {
+            return -1;
+        }
+    }
+
+    /** One line about this device: model, Android, ABI, memory page, RAM and the version of the launcher */
+    public static String describeDevice(Context context) {
         long ramMegabytes = -1;
         try {
             ActivityManager.MemoryInfo memoryInfo = new ActivityManager.MemoryInfo();
             ((ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE)).getMemoryInfo(memoryInfo);
             ramMegabytes = memoryInfo.totalMem / (1024 * 1024);
         } catch (Throwable ignored) {}
-        info("Device", deviceSummary(Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT,
-                Arrays.toString(Build.SUPPORTED_ABIS), pageSize, ramMegabytes, BuildConfig.VERSION_NAME));
-        String warning = pageSizeWarning(pageSize);
-        if(warning != null) info("Device", warning);
+        return deviceSummary(Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT,
+                Arrays.toString(Build.SUPPORTED_ABIS), memoryPageSize(), ramMegabytes, BuildConfig.VERSION_NAME);
     }
 
     static String deviceSummary(String manufacturer, String model, String androidRelease, int apiLevel,
