@@ -26,7 +26,12 @@
     </style>
 
     <style name="LauncherMenuButton.Universal" parent="LauncherMenuButton">
-        <item name="android:layout_height">@dimen/_66sdp</item>
+        <item name="android:layout_height">@dimen/_62sdp</item>
+        <item name="android:background">@drawable/k_launcher_menu_card</item>
+        <item name="android:textColor">@color/primary_text</item>
+        <item name="android:paddingStart">@dimen/padding_large</item>
+        <item name="android:paddingEnd">@dimen/padding_large</item>
+        <item name="android:gravity">center_vertical</item>
     </style>
 
     <style name="ThickDivider">
