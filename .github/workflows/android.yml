@@ -128,6 +128,7 @@ jobs:
           cores: 2
           ram-size: 2048M
           heap-size: 512M
+          disable-linux-hw-accel: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data
           disable-animations: true
           script: |
