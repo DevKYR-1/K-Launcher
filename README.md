@@ -1,1 +1,152 @@
+<div align="center">
 
+# K-Launcher
+
+### Minecraft: Java Edition on Android
+
+**A modern Android launcher with a violet-blue identity.**
+
+[![Android CI](https://github.com/DevKYR-1/K-Launcher/actions/workflows/android.yml/badge.svg?branch=v3_openjdk)](https://github.com/DevKYR-1/K-Launcher/actions/workflows/android.yml)
+[![Platform](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)](#)
+[![Language](https://img.shields.io/badge/language-Java-orange?logo=openjdk&logoColor=white)](#)
+[![License](https://img.shields.io/badge/license-LGPL--3.0-blue)](LICENSE)
+
+[**Source Code**](https://github.com/DevKYR-1/K-Launcher) · [**Report a Bug**](https://github.com/DevKYR-1/K-Launcher/issues) · [**Builds & Actions**](https://github.com/DevKYR-1/K-Launcher/actions)
+
+</div>
+
+---
+
+## ✦ About
+
+**K-Launcher** is an Android launcher project built around the PojavLauncher codebase. Its goal is to provide a practical way to run **Minecraft: Java Edition** on supported Android devices, with a refreshed interface and a distinct K-Projects visual identity.
+
+The project combines the underlying Java-on-Android launcher infrastructure with a dark interface, violet-blue accents, configurable touch controls and launcher utilities.
+
+> K-Launcher is an independent community project. It is not an official Minecraft, Mojang, Microsoft, or PojavLauncherTeam product.
+
+## ✨ Highlights
+
+| Area | Details |
+|---|---|
+| **Launcher interface** | Dark surfaces with violet-blue accent colors |
+| **Minecraft versions** | Version selection through the launcher |
+| **Java runtimes** | Runtime management and Java-version compatibility |
+| **Graphics** | Available renderer options include GL4ES, Zink and LTW |
+| **Touch controls** | Customizable on-screen controls and button mappings |
+| **Launcher utilities** | Profile editing, file access, log sharing and JAR execution |
+| **Build automation** | GitHub Actions workflow for Android APK builds |
+
+*Feature availability depends on the device, Minecraft version, installed runtime and project build.*
+
+## 🎨 Visual identity
+
+K-Launcher uses a dark interface palette with violet and blue accents.
+
+| Color | Hex |
+|---|---|
+| Background | `#10111B` |
+| Surface | `#202139` |
+| Violet | `#6957E8` |
+| Blue | `#3286F6` |
+| Primary text | `#F7F7FF` |
+
+## 📱 Compatibility
+
+- **Platform:** Android
+- **Minimum Android version:** Android 5.0 (API 21), as declared by the application module
+- **Target SDK:** Android 14 (API 34) in the current build configuration
+- **Architecture and performance:** Depend on the Android device, graphics driver, renderer and selected Minecraft version
+
+A compatible device does not guarantee that every Minecraft version or renderer will work. Available RAM, GPU support and Java runtime compatibility can affect startup and gameplay.
+
+## 🚀 Getting started
+
+### Download a build
+
+1. Open the [GitHub Actions page](https://github.com/DevKYR-1/K-Launcher/actions).
+2. Select a successful **Android CI** run.
+3. Open its **Artifacts** section.
+4. Download the available `app-debug` artifact.
+5. Install the APK on a compatible Android device.
+
+Debug artifacts are development builds. They are not a stable release or a Play Store distribution.
+
+### Build from source
+
+**Requirements**
+- Git
+- JDK 17 and JDK 21
+- Android SDK and NDK versions compatible with the project
+- Internet access to download Gradle dependencies and required build components
+
+**Clone the repository**
+
+```bash
+git clone --branch v3_openjdk --recurse-submodules https://github.com/DevKYR-1/K-Launcher.git
+cd K-Launcher
+```
+
+**Build the debug APK**
+
+```bash
+./gradlew :app_pojavlauncher:assembleDebug
+```
+
+The generated APK is normally located at:
+
+```text
+app_pojavlauncher/build/outputs/apk/debug/
+```
+
+The GitHub Actions workflow also downloads optional Java runtime components and the LTW dependency before building. Local builds may require equivalent components to be supplied by the developer environment.
+
+## 🧭 Project structure
+
+| Module / path | Purpose |
+|---|---|
+| `app_pojavlauncher/` | Android launcher application |
+| `jre_lwjgl3glfw/` | LWJGL-related Java runtime integration |
+| `arc_dns_injector/` | DNS injector module |
+| `forge_installer/` | Forge installer module |
+| `.github/workflows/android.yml` | Automated Android build workflow |
+
+## 🛠️ Development
+
+Contributions, bug reports and practical suggestions are welcome.
+
+When reporting a problem, include:
+- Device model and Android version
+- Minecraft version
+- Selected Java runtime
+- Selected renderer
+- Steps to reproduce the issue
+- Relevant launcher or game logs (remove personal information first)
+
+Please check existing [issues](https://github.com/DevKYR-1/K-Launcher/issues) before opening a new report.
+
+## ⚠️ Important notes
+
+- K-Launcher is a work in progress. Features, compatibility and interface details may change.
+- Minecraft: Java Edition and its assets are not included in this repository. Use game files and accounts you are authorized to access.
+- Do not share account credentials, access tokens, private logs or other sensitive information in issues.
+- Renderer and runtime support can vary significantly between devices.
+- This repository's license and third-party component licenses must be respected when redistributing modified builds.
+
+## 📜 License & acknowledgements
+
+K-Launcher is distributed under the **GNU Lesser General Public License v3.0 (LGPL-3.0)** as indicated by the repository's license file. Some bundled or downloaded components may have their own licenses and attribution requirements; review those before redistribution.
+
+This project builds on work from the **PojavLauncher** project and its contributors. We acknowledge the upstream developers and the open-source projects that make this work possible.
+
+---
+
+<div align="center">
+
+**K-Launcher · A K-Projects initiative**
+
+*Built for the Java Edition experience on Android.*
+
+[Back to top](#k-launcher)
+
+</div>
