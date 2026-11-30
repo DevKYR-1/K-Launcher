@@ -13,6 +13,7 @@
 	<ScrollView
 		android:layout_width="match_parent"
 		android:layout_height="0dp"
+		android:fillViewport="true"
 		app:layout_constraintTop_toTopOf="parent"
 		app:layout_constraintBottom_toTopOf="@id/mc_version_spinner">
 		<androidx.constraintlayout.widget.ConstraintLayout
