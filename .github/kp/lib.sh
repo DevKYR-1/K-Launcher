@@ -258,19 +258,51 @@ PY
   rm -f "$tmp"
 }
 
-# Put a local file into the game folder of the app. "adb push" makes the file belong to the shell user (mode 644), and the
-# app cannot write to it any more: a Java 17 / 21 game makes the launcher save launcher_profiles.json, and that failed
-# with "open failed: EACCES" (a result of the test, not of the app: on a real device the app creates its own files).
-# So the file is copied once more as the app itself (run-as; the app may create files in its own folder and may
-# delete files in it) and the copy replaces the pushed file. (run-as cannot create the folders, mkdir -p on /sdcard/Android
-# is refused for it: the folders are made with adb.) The owner is written to the log.
+# Make a file in the game folder belong to the app. Last resort for put_file: the emulator image is a userdebug build, so
+# "adb root" is allowed and root may change the owner (run-as cannot be used, the app's folder on /sdcard is closed to it).
+own_as_app() {
+  local file="$1" uid
+  uid="$(adb shell pm list packages -U "$PKG" 2>/dev/null | tr -d '\r' | sed -n "s/^package:$PKG uid://p" | head -1)"
+  if [ -z "$uid" ]; then log "could not find the uid of $PKG"; return 1; fi
+  adb root > "$OUT/adb-root.txt" 2>&1 || true
+  adb wait-for-device
+  sleep 2
+  if ! adb shell chown "$uid:ext_data_rw" "$file" > "$OUT/chown.txt" 2>&1; then
+    log "chown failed: $(head -c 200 "$OUT/chown.txt" | tr '\n' ' ')"
+  fi
+  adb unroot > /dev/null 2>&1 || true
+  adb wait-for-device
+  sleep 2
+}
+
+# Put a local file into the game folder of the app.
+#
+# "adb push" onto a file that exists already (launcher_profiles.json: the app makes it at its first start) replaces it with
+# a file that belongs to the shell user (mode 644). The app cannot write to such a file: a Java 17 / 21 game makes the
+# launcher save launcher_profiles.json, and that failed with "open failed: EACCES". This is a result of the test, not of
+# the app: on a real device the app makes and changes its own files. So a file that exists is written in place, with the
+# redirection of the shell (it keeps its owner, the app); only a new file is pushed (the app only reads those: the stub).
+# If an old file still ends up with another owner, own_as_app is the last resort. The owner is written to the log.
 put_file() {
-  local src="$1" dst="$2" owner
+  local src="$1" dst="$2" how=pushed owner existed=no
   adb shell mkdir -p "$(dirname "$dst")"
-  adb push "$src" "$dst" > /dev/null 2>&1
-  if ! adb shell "run-as $PKG sh -c 'cp \"$dst\" \"$dst.kp\" && rm -f \"$dst\" && mv \"$dst.kp\" \"$dst\"'" > "$OUT/put-file.txt" 2>&1; then
-    log "could not copy $(basename "$dst") as the app: $(head -c 200 "$OUT/put-file.txt" | tr '\n' ' ')"
+  if adb shell "test -f '$dst'" > /dev/null 2>&1; then
+    existed=yes
+    if adb shell "cat > '$dst'" < "$src" > "$OUT/put-file.txt" 2>&1; then
+      how=written-in-place
+    else
+      log "could not write $(basename "$dst") in place: $(head -c 200 "$OUT/put-file.txt" | tr '\n' ' ')"
+      adb push "$src" "$dst" > /dev/null 2>&1
+    fi
+  else
+    adb push "$src" "$dst" > /dev/null 2>&1
   fi
   owner="$(adb shell stat -c %U "$dst" 2>/dev/null | tr -d '\r')"
-  log "$(basename "$dst") belongs to '$owner' ($(adb shell stat -c %s "$dst" 2>/dev/null | tr -d '\r') bytes)"
+  if [ "$existed" = yes ] && [ "$owner" = shell ]; then
+    own_as_app "$dst"
+    how="$how+chown"
+    owner="$(adb shell stat -c %U "$dst" 2>/dev/null | tr -d '\r')"
+  fi
+  log "$(basename "$dst") $how, owner '$owner', mode $(adb shell stat -c %a "$dst" 2>/dev/null | tr -d '\r')," \
+      "$(adb shell stat -c %s "$dst" 2>/dev/null | tr -d '\r') bytes"
 }

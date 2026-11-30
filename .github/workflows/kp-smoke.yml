@@ -18,13 +18,15 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download the APK from the pre-release
-        run: |
-          curl -fL --retry 3 -o app.apk "https://github.com/${{ github.repository }}/releases/download/k-projects-latest/K-Projects-debug.apk"
-          ls -lh app.apk
+      - name: Wait for the running build, then download the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KP_FIRST_WAIT: ${{ github.event_name == 'push' && '45' || '0' }}
+        run: bash .github/kp/fetch-apk.sh "${{ github.repository }}" app.apk
 
       - name: Enable KVM
         run: |
