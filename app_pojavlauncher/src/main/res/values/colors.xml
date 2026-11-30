@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="control_button_color">#4C8B80FF</color>
-    <color name="control_button_pressed_color">#665B4BE8</color>
-    <color name="minebutton_color">#6957E8</color>
-    <color name="background_app">#10111B</color>
-    <color name="divider">#3A3B58</color>
-    <color name="background_overlay">#292A40</color>
-    <color name="background_status_bar">#17182A</color>
-    <color name="background_bottom_bar">#191A2D</color>
-    <color name="primary_text">#F7F7FF</color>
-    <color name="secondary_text">#B9BAD2</color>
-    <color name="k_launcher_purple">#6957E8</color>
-    <color name="k_launcher_blue">#3286F6</color>
-    <color name="k_launcher_surface">#202139</color>
+    <!-- K-Launcher electric-blue / cyan palette -->
+    <color name="control_button_color">#66008CFF</color>
+    <color name="control_button_pressed_color">#9900E5E5</color>
+    <color name="minebutton_color">#008CFF</color>
+    <color name="background_app">#050B1C</color>
+    <color name="divider">#1A3652</color>
+    <color name="background_overlay">#10233B</color>
+    <color name="background_status_bar">#071226</color>
+    <color name="background_bottom_bar">#09162B</color>
+    <color name="primary_text">#F4FBFF</color>
+    <color name="secondary_text">#A9C4D8</color>
+    <color name="k_launcher_purple">#008CFF</color>
+    <color name="k_launcher_blue">#00E5E5</color>
+    <color name="k_launcher_surface">#0D1830</color>
 </resources>
