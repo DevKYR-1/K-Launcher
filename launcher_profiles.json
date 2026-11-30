@@ -1,0 +1,12 @@
+{
+  "analyticsFailcount": 0,
+  "profiles": {
+    "7da8beaa-7796-42eb-8ce0-400cb280975a": {
+      "javaDir": "pojav://Internal-17",
+      "lastVersionId": "kp-stub",
+      "logConfigIsXML": false,
+      "name": "(Default)"
+    }
+  },
+  "profilesWereMigrated": false
+}
