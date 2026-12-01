@@ -97,7 +97,8 @@ public class MultiRTUtils {
         runtimeInputStream.close();
         unpack200(nativeLibDir,RUNTIME_FOLDER + "/" + name);
         ProgressLayout.clearProgress(ProgressLayout.UNPACK_RUNTIME);
-        read(name);
+        // Replace any cached invalid record after reinstalling a runtime.
+        forceReread(name);
     }
 
     public static void postPrepare(String name) throws IOException {
