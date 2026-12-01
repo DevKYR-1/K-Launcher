@@ -86,12 +86,11 @@ public class NewJREUtil {
 
     /** @return true if everything is good, false otherwise.  */
     public static boolean installNewJreIfNeeded(Activity activity, JMinecraftVersionList.Version versionInfo) {
-        // A missing Java-version field means this profile does not specify a runtime.
-        // The legacy Java 8 component is intentionally not skipped: its JRE is now
-        // downloaded on demand like newer Java versions.
-        if (versionInfo.javaVersion == null) return true;
-
-        int gameRequiredVersion = versionInfo.javaVersion.majorVersion;
+        // Older manifests can omit javaVersion; MainActivity treats those as Java 8.
+        // Keep runtime selection consistent with the actual game launch requirement.
+        int gameRequiredVersion = versionInfo.javaVersion == null
+                ? 8
+                : versionInfo.javaVersion.majorVersion;
 
         LauncherProfiles.load();
         AssetManager assetManager = activity.getAssets();
@@ -137,7 +136,7 @@ public class NewJREUtil {
 
         // No possible selections
         if(selectedRankedRuntime == null) {
-            showRuntimeFail(activity, versionInfo);
+            showRuntimeFail(activity, gameRequiredVersion);
             return false;
         }
 
@@ -171,9 +170,9 @@ public class NewJREUtil {
         return true;
     }
 
-    private static void showRuntimeFail(Activity activity, JMinecraftVersionList.Version verInfo) {
+    private static void showRuntimeFail(Activity activity, int requiredJavaVersion) {
         Tools.dialogOnUiThread(activity, activity.getString(R.string.global_error),
-                activity.getString(R.string.multirt_nocompatiblert, verInfo.javaVersion.majorVersion));
+                activity.getString(R.string.multirt_nocompatiblert, requiredJavaVersion));
     }
 
     public static boolean isJavaVersionAvailableForDownload(int version) {
