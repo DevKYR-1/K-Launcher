@@ -207,18 +207,26 @@ jobs:
           }
 
           New-Item -ItemType Directory -Force -Path "out/emulator" | Out-Null
+          "Emulator boot diagnostics" | Out-File -Encoding utf8 "out/emulator/diagnostics.txt"
+          $stdout = (Join-Path (Get-Location) "out/emulator/emulator-stdout.txt")
+          $stderr = (Join-Path (Get-Location) "out/emulator/emulator-stderr.txt")
           $proc = Start-Process -FilePath $emulator -ArgumentList @(
             "-avd", "KLauncherWindowsCI",
             "-no-window", "-no-audio", "-no-boot-anim",
-            "-gpu", "swiftshader_indirect",
-            "-no-snapshot", "-wipe-data"
-          ) -PassThru
+            "-gpu", "swiftshader",
+            "-no-snapshot", "-wipe-data", "-verbose"
+          ) -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
 
           $booted = $false
           for ($i = 0; $i -lt 120; $i++) {
             $state = (& $adb shell getprop sys.boot_completed 2>$null | Out-String).Trim()
             if ($state -eq "1") { $booted = $true; break }
-            if ($proc.HasExited) { throw "Android emulator process exited with code $($proc.ExitCode)." }
+            if ($proc.HasExited) {
+              "Emulator exited with code $($proc.ExitCode) during boot." | Add-Content "out/emulator/diagnostics.txt"
+              if (Test-Path $stdout) { Get-Content $stdout -Tail 120 | Add-Content "out/emulator/diagnostics.txt" }
+              if (Test-Path $stderr) { Get-Content $stderr -Tail 120 | Add-Content "out/emulator/diagnostics.txt" }
+              throw "Android emulator process exited with code $($proc.ExitCode). See captured emulator diagnostics."
+            }
             Start-Sleep -Seconds 5
           }
           if (-not $booted) { throw "Android emulator did not finish booting within 600 seconds." }
@@ -241,7 +249,14 @@ jobs:
           }
 
           & $adb logcat -d -t 6000 | Out-File -Encoding utf8 "out/emulator/logcat.txt"
-          if (-not $launcherReady) { throw "LauncherActivity was not detected within 180 seconds. See emulator log artifact." }
+          if ($launcherReady) {
+            & $adb exec-out screencap -p > "out/emulator/k-launcher-home.png"
+            if ($LASTEXITCODE -ne 0 -or (Get-Item "out/emulator/k-launcher-home.png").Length -lt 10000) {
+              throw "Launcher screen capture failed or produced an invalid image."
+            }
+          } else {
+            throw "LauncherActivity was not detected within 180 seconds. See emulator log artifact."
+          }
 
       - name: Upload Windows emulator test logs
         if: always()
