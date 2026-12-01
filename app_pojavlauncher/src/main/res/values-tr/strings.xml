@@ -333,4 +333,9 @@
     <string name="controller_button_start">Başla</string>
     <string name="controller_button_select">Seç</string>
     <string name="customctrl_visibility_title">Görünürlük</string>
+    <string name="newdl_downloading_jre_runtime">Java %s çalışma ortamı indiriliyor (%.2f/%.2f MB)</string>
+    <string name="global_not_installed">Yüklü değil</string>
+    <string name="global_download">İndir</string>
+    <string name="global_installing">Yükleniyor…</string>
+    <string name="multirt_no_internet">İndirme başarısız. İnternet bağlantınızı kontrol edin.</string>
 </resources>
