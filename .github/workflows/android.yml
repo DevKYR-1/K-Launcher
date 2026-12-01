@@ -197,19 +197,22 @@ jobs:
           if (-not $sdkRoot) { $sdkRoot = $env:ANDROID_SDK_ROOT }
           $emulator = Join-Path $sdkRoot "emulator\emulator.exe"
           $adb = Join-Path $sdkRoot "platform-tools\adb.exe"
+          New-Item -ItemType Directory -Force -Path "out/emulator" | Out-Null
+
           if (-not (Test-Path $emulator)) { throw "Android emulator executable not found: $emulator" }
           if (-not (Test-Path $adb)) { throw "adb executable not found: $adb" }
 
+          & $emulator -version 2>&1 | Out-File -Encoding utf8 "out/emulator/emulator-version.txt"
           Write-Host "Checking available Windows hypervisor acceleration..."
-          & $emulator -accel-check
+          & $emulator -accel-check 2>&1 | Tee-Object -FilePath "out/emulator/acceleration-check.txt"
           if ($LASTEXITCODE -ne 0) {
             throw "Windows runner does not expose a usable Android Emulator hypervisor (WHPX/AEHD)."
           }
 
-          New-Item -ItemType Directory -Force -Path "out/emulator" | Out-Null
-          "Emulator boot diagnostics" | Out-File -Encoding utf8 "out/emulator/diagnostics.txt"
-          $stdout = (Join-Path (Get-Location) "out/emulator/emulator-stdout.txt")
-          $stderr = (Join-Path (Get-Location) "out/emulator/emulator-stderr.txt")
+          # Capture the emulator's own diagnostics. The previous run exited before ADB
+          # connected, and without redirected output its actual failure reason was lost.
+          $stdout = Join-Path (Get-Location) "out/emulator/emulator-stdout.txt"
+          $stderr = Join-Path (Get-Location) "out/emulator/emulator-stderr.txt"
           $proc = Start-Process -FilePath $emulator -ArgumentList @(
             "-avd", "KLauncherWindowsCI",
             "-no-window", "-no-audio", "-no-boot-anim",
@@ -217,45 +220,63 @@ jobs:
             "-no-snapshot", "-wipe-data", "-verbose"
           ) -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
 
-          $booted = $false
-          for ($i = 0; $i -lt 120; $i++) {
-            $state = (& $adb shell getprop sys.boot_completed 2>$null | Out-String).Trim()
-            if ($state -eq "1") { $booted = $true; break }
-            if ($proc.HasExited) {
-              "Emulator exited with code $($proc.ExitCode) during boot." | Add-Content "out/emulator/diagnostics.txt"
-              if (Test-Path $stdout) { Get-Content $stdout -Tail 120 | Add-Content "out/emulator/diagnostics.txt" }
-              if (Test-Path $stderr) { Get-Content $stderr -Tail 120 | Add-Content "out/emulator/diagnostics.txt" }
-              throw "Android emulator process exited with code $($proc.ExitCode). See captured emulator diagnostics."
+          try {
+            $booted = $false
+            for ($i = 0; $i -lt 120; $i++) {
+              $state = (& $adb shell getprop sys.boot_completed 2>$null | Out-String).Trim()
+              if ($state -eq "1") { $booted = $true; break }
+              if ($proc.HasExited) {
+                Write-Host "Emulator stdout (last 100 lines):"
+                if (Test-Path $stdout) { Get-Content $stdout -Tail 100 }
+                Write-Host "Emulator stderr (last 100 lines):"
+                if (Test-Path $stderr) { Get-Content $stderr -Tail 100 }
+                throw "Android emulator process exited with code $($proc.ExitCode)."
+              }
+              Start-Sleep -Seconds 5
             }
-            Start-Sleep -Seconds 5
-          }
-          if (-not $booted) { throw "Android emulator did not finish booting within 600 seconds." }
+            if (-not $booted) { throw "Android emulator did not finish booting within 600 seconds." }
 
-          & $adb devices | Out-File -Encoding utf8 "out/emulator/adb-devices.txt"
-          & $adb shell getprop ro.build.version.release | Out-File -Encoding utf8 "out/emulator/android-version.txt"
+            & $adb devices | Out-File -Encoding utf8 "out/emulator/adb-devices.txt"
+            & $adb shell getprop ro.build.version.release | Out-File -Encoding utf8 "out/emulator/android-version.txt"
 
-          Write-Host "Installing K-Launcher while the emulator process is still attached to this job step..."
-          & $adb install "out/app-debug.apk"
-          if ($LASTEXITCODE -ne 0) { throw "APK installation failed with exit code $LASTEXITCODE." }
+            Write-Host "Installing K-Launcher..."
+            & $adb install "out/app-debug.apk"
+            if ($LASTEXITCODE -ne 0) { throw "APK installation failed with exit code $LASTEXITCODE." }
 
-          & $adb shell am start -n "net.kdt.pojavlaunch.debug/net.kdt.pojavlaunch.TestStorageActivity"
-          if ($LASTEXITCODE -ne 0) { throw "K-Launcher startup activity could not be started." }
+            & $adb shell am start -n "net.kdt.pojavlaunch.debug/net.kdt.pojavlaunch.TestStorageActivity"
+            if ($LASTEXITCODE -ne 0) { throw "K-Launcher startup activity could not be started." }
 
-          $launcherReady = $false
-          for ($i = 0; $i -lt 90; $i++) {
-            $activities = (& $adb shell dumpsys activity activities 2>$null | Out-String)
-            if ($activities -match "LauncherActivity") { $launcherReady = $true; break }
-            Start-Sleep -Seconds 2
-          }
-
-          & $adb logcat -d -t 6000 | Out-File -Encoding utf8 "out/emulator/logcat.txt"
-          if ($launcherReady) {
-            & $adb exec-out screencap -p > "out/emulator/k-launcher-home.png"
-            if ($LASTEXITCODE -ne 0 -or (Get-Item "out/emulator/k-launcher-home.png").Length -lt 10000) {
-              throw "Launcher screen capture failed or produced an invalid image."
+            $launcherReady = $false
+            for ($i = 0; $i -lt 90; $i++) {
+              $activities = (& $adb shell dumpsys activity activities 2>$null | Out-String)
+              if ($activities -match "LauncherActivity") { $launcherReady = $true; break }
+              Start-Sleep -Seconds 2
             }
-          } else {
-            throw "LauncherActivity was not detected within 180 seconds. See emulator log artifact."
+
+            if (-not $launcherReady) { throw "LauncherActivity was not detected within 180 seconds." }
+
+            # PowerShell 7.4+ preserves native binary output during redirection.
+            & $adb exec-out screencap -p > "out/emulator/k-launcher.png"
+            if (-not (Test-Path "out/emulator/k-launcher.png") -or (Get-Item "out/emulator/k-launcher.png").Length -lt 10000) {
+              throw "Launcher screenshot was not captured correctly."
+            }
+            & $adb shell dumpsys activity activities | Out-File -Encoding utf8 "out/emulator/activity-state.txt"
+            & $adb logcat -d -t 6000 | Out-File -Encoding utf8 "out/emulator/logcat.txt"
+          }
+          catch {
+            Write-Host "Collecting diagnostics before failing the emulator test..."
+            if (Test-Path $adb) {
+              & $adb devices 2>&1 | Out-File -Encoding utf8 "out/emulator/adb-devices-on-failure.txt"
+              & $adb logcat -d -t 6000 2>&1 | Out-File -Encoding utf8 "out/emulator/logcat-on-failure.txt"
+            }
+            if (Test-Path $stdout) { Write-Host "Emulator stdout tail:"; Get-Content $stdout -Tail 100 }
+            if (Test-Path $stderr) { Write-Host "Emulator stderr tail:"; Get-Content $stderr -Tail 100 }
+            throw
+          }
+          finally {
+            if ($proc -and -not $proc.HasExited) {
+              Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            }
           }
 
       - name: Upload Windows emulator test logs
