@@ -66,6 +66,9 @@ public class NewJREUtil {
 
     private static MathUtils.RankedValue<Runtime> getNearestInstalledRuntime(int targetVersion) {
         List<Runtime> runtimes = MultiRTUtils.getInstalledRuntimes();
+        // Never select a runtime built for a different CPU architecture.
+        runtimes.removeIf(runtime -> runtime.arch == null ||
+                Architecture.archAsInt(runtime.arch) != getDeviceArchitecture());
         return MathUtils.findNearestPositive(targetVersion, runtimes, (runtime)->runtime.javaVersion);
     }
 
