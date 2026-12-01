@@ -243,24 +243,45 @@ jobs:
             & $adb install "out/app-debug.apk"
             if ($LASTEXITCODE -ne 0) { throw "APK installation failed with exit code $LASTEXITCODE." }
 
-            & $adb shell am start -n "net.kdt.pojavlaunch.debug/net.kdt.pojavlaunch.TestStorageActivity"
+            # Grant first-run notification permission in this disposable CI emulator.
+            & $adb shell pm grant net.kdt.pojavlaunch.debug android.permission.POST_NOTIFICATIONS
+            if ($LASTEXITCODE -ne 0) { throw "Could not pre-grant POST_NOTIFICATIONS for the emulator test." }
+
+            & $adb shell am force-stop net.kdt.pojavlaunch.debug
+            & $adb shell am start -W -n "net.kdt.pojavlaunch.debug/net.kdt.pojavlaunch.TestStorageActivity"
             if ($LASTEXITCODE -ne 0) { throw "K-Launcher startup activity could not be started." }
 
+            # Require LauncherActivity to be resumed, focused and fully drawn;
+            # a task-history match alone can produce a false-positive screenshot.
             $launcherReady = $false
-            for ($i = 0; $i -lt 90; $i++) {
+            for ($i = 0; $i -lt 120; $i++) {
               $activities = (& $adb shell dumpsys activity activities 2>$null | Out-String)
-              if ($activities -match "LauncherActivity") { $launcherReady = $true; break }
+              $windowState = (& $adb shell dumpsys window 2>$null | Out-String)
+              $isResumed = $activities -match "ResumedActivity: ActivityRecord.*net\.kdt\.pojavlaunch\.debug/net\.kdt\.pojavlaunch\.LauncherActivity"
+              $isFocused = $windowState -match "mCurrentFocus=Window\{.*net\.kdt\.pojavlaunch\.debug"
+              $hasDrawn = $activities -match "firstWindowDrawn=true"
+              if ($isResumed -and $isFocused -and $hasDrawn) {
+                $launcherReady = $true
+                break
+              }
+              if ($proc.HasExited) { throw "Android emulator exited while waiting for launcher UI." }
               Start-Sleep -Seconds 2
             }
 
-            if (-not $launcherReady) { throw "LauncherActivity was not detected within 180 seconds." }
+            if (-not $launcherReady) {
+              & $adb shell dumpsys activity activities | Out-File -Encoding utf8 "out/emulator/activity-state.txt"
+              & $adb shell dumpsys window | Out-File -Encoding utf8 "out/emulator/window-state.txt"
+              throw "LauncherActivity did not become the resumed, focused, drawn screen."
+            }
 
+            Start-Sleep -Seconds 4
             # PowerShell 7.4+ preserves native binary output during redirection.
             & $adb exec-out screencap -p > "out/emulator/k-launcher.png"
             if (-not (Test-Path "out/emulator/k-launcher.png") -or (Get-Item "out/emulator/k-launcher.png").Length -lt 10000) {
               throw "Launcher screenshot was not captured correctly."
             }
             & $adb shell dumpsys activity activities | Out-File -Encoding utf8 "out/emulator/activity-state.txt"
+            & $adb shell dumpsys window | Out-File -Encoding utf8 "out/emulator/window-state.txt"
             & $adb logcat -d -t 6000 | Out-File -Encoding utf8 "out/emulator/logcat.txt"
           }
           catch {
