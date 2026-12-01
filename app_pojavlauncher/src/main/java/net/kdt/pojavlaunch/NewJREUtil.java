@@ -22,6 +22,7 @@ import net.kdt.pojavlaunch.value.launcherprofiles.MinecraftProfile;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -65,11 +66,16 @@ public class NewJREUtil {
     }
 
     private static MathUtils.RankedValue<Runtime> getNearestInstalledRuntime(int targetVersion) {
-        List<Runtime> runtimes = MultiRTUtils.getInstalledRuntimes();
+        List<Runtime> installed = MultiRTUtils.getInstalledRuntimes();
+        List<Runtime> compatible = new ArrayList<>();
         // Never select a runtime built for a different CPU architecture.
-        runtimes.removeIf(runtime -> runtime.arch == null ||
-                Architecture.archAsInt(runtime.arch) != getDeviceArchitecture());
-        return MathUtils.findNearestPositive(targetVersion, runtimes, (runtime)->runtime.javaVersion);
+        for (Runtime runtime : installed) {
+            if (runtime.arch != null &&
+                    Architecture.archAsInt(runtime.arch) == getDeviceArchitecture()) {
+                compatible.add(runtime);
+            }
+        }
+        return MathUtils.findNearestPositive(targetVersion, compatible, (runtime)->runtime.javaVersion);
     }
 
     private static MathUtils.RankedValue<InternalRuntime> getNearestInternalRuntime(int targetVersion) {
