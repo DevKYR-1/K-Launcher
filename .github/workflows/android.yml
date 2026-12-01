@@ -146,9 +146,9 @@ jobs:
           name: app-debug-noruntime
           path: out/app-debug-noruntime.*
 
-  emulator-test:
+  emulator-test-windows:
     needs: build
-    runs-on: macos-15
+    runs-on: windows-2022
     steps:
       - name: Download debug APK
         uses: actions/download-artifact@v4
@@ -156,41 +156,96 @@ jobs:
           name: app-debug
           path: out/
 
-      - name: Install and test K-Launcher in Android emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: google_apis
-          arch: arm64-v8a
-          profile: pixel_2
-          cores: 2
-          ram-size: 2048M
-          heap-size: 512M
-          emulator-boot-timeout: 600
-          emulator-options: -no-window -noaudio -no-boot-anim -no-snapshot -wipe-data
-          disable-animations: true
-          script: |
-            mkdir -p out/emulator
-            adb install out/app-debug.apk
-            adb shell am start -n net.kdt.pojavlaunch.debug/net.kdt.pojavlaunch.TestStorageActivity
-            for attempt in $(seq 1 90); do
-              if adb shell dumpsys activity activities | grep -q 'LauncherActivity'; then
-                break
-              fi
-              sleep 2
-            done
-            adb logcat -d -t 5000 > out/emulator/logcat.txt
-            if ! adb shell dumpsys activity activities | grep -q 'LauncherActivity'; then
-              echo "LauncherActivity did not become active before the 180-second timeout."
-              exit 1
-            fi
-            sleep 3
-            adb logcat -d -t 5000 > out/emulator/logcat-final.txt
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Upload emulator test logs
+      - name: Install Android emulator components and create AVD
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $sdkRoot = $env:ANDROID_HOME
+          if (-not $sdkRoot) { $sdkRoot = $env:ANDROID_SDK_ROOT }
+          if (-not $sdkRoot) { throw "ANDROID_HOME / ANDROID_SDK_ROOT was not set by setup-android." }
+
+          $sdkManager = Get-ChildItem (Join-Path $sdkRoot "cmdline-tools") -Recurse -Filter "sdkmanager.bat" |
+            Select-Object -First 1 -ExpandProperty FullName
+          if (-not $sdkManager) { throw "sdkmanager.bat was not found." }
+
+          & $sdkManager "--install" "platform-tools" "platforms;android-35" "emulator" "system-images;android-35;google_apis;x86_64"
+          if ($LASTEXITCODE -ne 0) { throw "Android SDK component installation failed with exit code $LASTEXITCODE." }
+
+          $avdManager = Get-ChildItem (Join-Path $sdkRoot "cmdline-tools") -Recurse -Filter "avdmanager.bat" |
+            Select-Object -First 1 -ExpandProperty FullName
+          if (-not $avdManager) { throw "avdmanager.bat was not found." }
+
+          & $avdManager create avd --name "KLauncherWindowsCI" --package "system-images;android-35;google_apis;x86_64" --device "pixel_2" --force
+          if ($LASTEXITCODE -ne 0) { throw "AVD creation failed with exit code $LASTEXITCODE." }
+
+      - name: Check Windows hypervisor and boot Android emulator
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $sdkRoot = $env:ANDROID_HOME
+          if (-not $sdkRoot) { $sdkRoot = $env:ANDROID_SDK_ROOT }
+          $emulator = Join-Path $sdkRoot "emulator\emulator.exe"
+          $adb = Join-Path $sdkRoot "platform-tools\adb.exe"
+          if (-not (Test-Path $emulator)) { throw "Android emulator executable not found: $emulator" }
+          if (-not (Test-Path $adb)) { throw "adb executable not found: $adb" }
+
+          Write-Host "Checking available Windows hypervisor acceleration..."
+          & $emulator -accel-check
+          if ($LASTEXITCODE -ne 0) {
+            throw "Windows runner does not expose a usable Android Emulator hypervisor (WHPX/AEHD). The emulator cannot be reliably started without VM acceleration."
+          }
+
+          $proc = Start-Process -FilePath $emulator -ArgumentList @(
+            "-avd", "KLauncherWindowsCI",
+            "-no-window", "-no-audio", "-no-boot-anim",
+            "-gpu", "swiftshader_indirect",
+            "-no-snapshot", "-wipe-data"
+          ) -PassThru
+
+          $booted = $false
+          for ($i = 0; $i -lt 120; $i++) {
+            $state = (& $adb shell getprop sys.boot_completed 2>$null | Out-String).Trim()
+            if ($state -eq "1") { $booted = $true; break }
+            if ($proc.HasExited) { throw "Android emulator process exited with code $($proc.ExitCode)." }
+            Start-Sleep -Seconds 5
+          }
+          if (-not $booted) { throw "Android emulator did not finish booting within 600 seconds." }
+
+          New-Item -ItemType Directory -Force -Path "out/emulator" | Out-Null
+          & $adb devices
+          & $adb shell getprop ro.build.version.release | Out-File -Encoding utf8 "out/emulator/android-version.txt"
+
+      - name: Install K-Launcher and verify LauncherActivity
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $sdkRoot = $env:ANDROID_HOME
+          if (-not $sdkRoot) { $sdkRoot = $env:ANDROID_SDK_ROOT }
+          $adb = Join-Path $sdkRoot "platform-tools\adb.exe"
+
+          & $adb install "out/app-debug.apk"
+          if ($LASTEXITCODE -ne 0) { throw "APK installation failed with exit code $LASTEXITCODE." }
+
+          & $adb shell am start -n "net.kdt.pojavlaunch.debug/net.kdt.pojavlaunch.TestStorageActivity"
+          if ($LASTEXITCODE -ne 0) { throw "K-Launcher startup activity could not be started." }
+
+          $launcherReady = $false
+          for ($i = 0; $i -lt 90; $i++) {
+            $activities = (& $adb shell dumpsys activity activities 2>$null | Out-String)
+            if ($activities -match "LauncherActivity") { $launcherReady = $true; break }
+            Start-Sleep -Seconds 2
+          }
+
+          & $adb logcat -d -t 6000 | Out-File -Encoding utf8 "out/emulator/logcat.txt"
+          if (-not $launcherReady) { throw "LauncherActivity was not detected within 180 seconds. See emulator log artifact." }
+
+      - name: Upload Windows emulator test logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: k-launcher-emulator-test-logs
+          name: k-launcher-windows-emulator-logs
           path: out/emulator/
           if-no-files-found: warn
