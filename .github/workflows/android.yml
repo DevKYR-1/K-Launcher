@@ -37,39 +37,6 @@ jobs:
           cd app_pojavlauncher/libs
           curl --fail --location --retry 3 --retry-all-errors --output ltw-release.aar https://github.com/PojavLauncherTeam/LTW/releases/latest/download/ltw-release.aar
 
-      - name: Get JRE 8
-        continue-on-error: true
-        uses: dawidd6/action-download-artifact@v9
-        with:
-          workflow: build.yml
-          path: app_pojavlauncher/src/main/assets/components/jre
-          workflow_conclusion: success
-          repo: PojavLauncherTeam/android-openjdk-build-multiarch
-          branch: buildjre8
-          name: jre8-pojav
-
-      - name: Get JRE17
-        continue-on-error: true
-        uses: dawidd6/action-download-artifact@v9
-        with:
-          workflow: build.yml
-          path: app_pojavlauncher/src/main/assets/components/jre-new
-          workflow_conclusion: success
-          repo: PojavLauncherTeam/android-openjdk-build-multiarch
-          branch: buildjre17-21
-          name: jre17-pojav
-
-      - name: Get JRE21
-        continue-on-error: true
-        uses: dawidd6/action-download-artifact@v9
-        with:
-          workflow: build.yml
-          path: app_pojavlauncher/src/main/assets/components/jre-21
-          workflow_conclusion: success
-          repo: PojavLauncherTeam/android-openjdk-build-multiarch
-          branch: buildjre17-21
-          name: jre21-pojav
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11"
@@ -103,18 +70,9 @@ jobs:
           gradle :app_pojavlauncher:assembleDebug
           mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/app-debug.apk
 
-      - name: Build APK without runtime
-        run: |
-          rm -rf app_pojavlauncher/src/main/assets/components/jre
-          rm -rf app_pojavlauncher/src/main/assets/components/jre-new
-          rm -rf app_pojavlauncher/src/main/assets/components/jre-21
-          gradle assembleDebug
-          mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/app-debug-noruntime.apk
-
       - name: Gen md5sums
         run: |
           md5sum out/app-debug.apk > out/app-debug.md5
-          md5sum out/app-debug-noruntime.apk > out/app-debug-noruntime.md5
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -139,12 +97,6 @@ jobs:
           releaseFiles: out/app-gplay.aab
           track: internal
           inAppUpdatePriority: 5
-
-      - name: Upload APK (without runtime)
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-debug-noruntime
-          path: out/app-debug-noruntime.*
 
   emulator-test-windows:
     needs: build
@@ -251,16 +203,16 @@ jobs:
             & $adb shell am start -W -n "net.kdt.pojavlaunch.debug/net.kdt.pojavlaunch.TestStorageActivity"
             if ($LASTEXITCODE -ne 0) { throw "K-Launcher startup activity could not be started." }
 
-            # Require LauncherActivity to be resumed, focused and fully drawn;
-            # a task-history match alone can produce a false-positive screenshot.
+            # Require LauncherActivity to be resumed and own the focused app window.
+            # Task-history matches alone can produce false-positive screenshots.
             $launcherReady = $false
             for ($i = 0; $i -lt 120; $i++) {
               $activities = (& $adb shell dumpsys activity activities 2>$null | Out-String)
               $windowState = (& $adb shell dumpsys window 2>$null | Out-String)
-              $isResumed = $activities -match "ResumedActivity: ActivityRecord.*net\.kdt\.pojavlaunch\.debug/net\.kdt\.pojavlaunch\.LauncherActivity"
-              $isFocused = $windowState -match "mCurrentFocus=Window\{.*net\.kdt\.pojavlaunch\.debug"
-              $hasDrawn = $activities -match "firstWindowDrawn=true"
-              if ($isResumed -and $isFocused -and $hasDrawn) {
+              $isResumed = $activities -match "ResumedActivity:.*net\.kdt\.pojavlaunch\.debug/net\.kdt\.pojavlaunch\.LauncherActivity"
+              $focusLine = ($windowState -split "\r?\n" | Where-Object { $_ -match "mCurrentFocus" } | Select-Object -First 1 | Out-String).Trim()
+              $isFocused = $focusLine -match "net\.kdt\.pojavlaunch\.debug"
+              if ($isResumed -and $isFocused) {
                 $launcherReady = $true
                 break
               }
@@ -271,10 +223,19 @@ jobs:
             if (-not $launcherReady) {
               & $adb shell dumpsys activity activities | Out-File -Encoding utf8 "out/emulator/activity-state.txt"
               & $adb shell dumpsys window | Out-File -Encoding utf8 "out/emulator/window-state.txt"
-              throw "LauncherActivity did not become the resumed, focused, drawn screen."
+              throw "LauncherActivity did not become the resumed and focused screen."
             }
 
             Start-Sleep -Seconds 4
+            & $adb shell uiautomator dump --compressed /sdcard/k-launcher-ui.xml | Out-File -Encoding utf8 "out/emulator/uiautomator-dump.txt"
+            & $adb pull /sdcard/k-launcher-ui.xml "out/emulator/k-launcher-ui.xml"
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Path "out/emulator/k-launcher-ui.xml")) {
+              throw "Could not capture the launcher UI hierarchy."
+            }
+            $uiHierarchy = Get-Content "out/emulator/k-launcher-ui.xml" -Raw
+            if ($uiHierarchy -notmatch "play_button" -or $uiHierarchy -notmatch "mc_version_spinner") {
+              throw "Launcher main menu controls (Play / Minecraft version) are missing from the rendered UI."
+            }
             # PowerShell 7.4+ preserves native binary output during redirection.
             & $adb exec-out screencap -p > "out/emulator/k-launcher.png"
             if (-not (Test-Path "out/emulator/k-launcher.png") -or (Get-Item "out/emulator/k-launcher.png").Length -lt 10000) {
