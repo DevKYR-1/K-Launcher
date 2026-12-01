@@ -62,8 +62,17 @@ public class MultiRTUtils {
     /** Java versions available for download that are not installed yet. */
     public static List<ExternalRuntime> getRuntimesToDownload() {
         List<ExternalRuntime> available = new ArrayList<>();
+        List<Runtime> installedRuntimes = getInstalledRuntimes();
         for (ExternalRuntime runtime : ExternalRuntime.values()) {
-            if (getExactJreName(runtime.majorVersion) == null) {
+            boolean compatibleVersionInstalled = false;
+            for (Runtime installed : installedRuntimes) {
+                if (installed.javaVersion == runtime.majorVersion && installed.arch != null &&
+                        Architecture.archAsInt(installed.arch) == getDeviceArchitecture()) {
+                    compatibleVersionInstalled = true;
+                    break;
+                }
+            }
+            if (!compatibleVersionInstalled) {
                 // Java 21/25 packages are not published for 32-bit x86.
                 if (!(getDeviceArchitecture() == Architecture.ARCH_X86 && runtime.majorVersion >= 21)) {
                     available.add(runtime);
