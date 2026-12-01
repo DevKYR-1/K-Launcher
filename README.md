@@ -60,6 +60,21 @@ K-Launcher uses a deep-navy interface palette with electric-blue and cyan accent
 
 A compatible device does not guarantee that every Minecraft version or renderer will work. Available RAM, GPU support and Java runtime compatibility can affect startup and gameplay.
 
+### Java runtime setup
+
+K-Launcher can download compatible Java runtimes on demand from its Runtime Manager:
+
+| Java runtime | Intended Minecraft compatibility |
+|---|---|
+| Java 8 | Legacy releases that require Java 8 |
+| Java 17 | Releases that require Java 17 |
+| Java 21 | Releases that require Java 21 |
+| Java 25 | Releases that require Java 25 |
+
+The available runtime choices depend on the device CPU architecture. Java 21 and Java 25 are not offered on 32-bit x86 devices. An internet connection is required the first time a missing runtime is downloaded. After installation, the runtime is stored locally and can be selected in the Runtime Manager.
+
+Runtime downloads are supplied by the upstream Android OpenJDK build project. They are separate from Minecraft game files and remain subject to their respective upstream licenses.
+
 ## 🚀 Getting started
 
 ### Download a build
@@ -137,7 +152,7 @@ Please check existing [issues](https://github.com/DevKYR-1/K-Launcher/issues) be
 
 K-Launcher is distributed under the **GNU Lesser General Public License v3.0 (LGPL-3.0)** as indicated by the repository's license file. Some bundled or downloaded components may have their own licenses and attribution requirements; review those before redistribution.
 
-This project builds on work from the **PojavLauncher** project and its contributors. We acknowledge the upstream developers and the open-source projects that make this work possible.
+This project builds on work from the **PojavLauncher** project and its contributors. Runtime download and management changes also draw on the LGPL-3.0-licensed [Amethyst-Android](https://github.com/AngelAuraMC/Amethyst-Android) codebase. We acknowledge the upstream developers and the open-source projects that make this work possible.
 
 ---
 
