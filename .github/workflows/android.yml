@@ -189,7 +189,7 @@ jobs:
           & $avdManager create avd --name "KLauncherWindowsCI" --package "system-images;android-35;google_apis;x86_64" --device "pixel_2" --force
           if ($LASTEXITCODE -ne 0) { throw "AVD creation failed with exit code $LASTEXITCODE." }
 
-      - name: Check Windows hypervisor and boot Android emulator
+      - name: Boot emulator, install K-Launcher and verify LauncherActivity
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -203,9 +203,10 @@ jobs:
           Write-Host "Checking available Windows hypervisor acceleration..."
           & $emulator -accel-check
           if ($LASTEXITCODE -ne 0) {
-            throw "Windows runner does not expose a usable Android Emulator hypervisor (WHPX/AEHD). The emulator cannot be reliably started without VM acceleration."
+            throw "Windows runner does not expose a usable Android Emulator hypervisor (WHPX/AEHD)."
           }
 
+          New-Item -ItemType Directory -Force -Path "out/emulator" | Out-Null
           $proc = Start-Process -FilePath $emulator -ArgumentList @(
             "-avd", "KLauncherWindowsCI",
             "-no-window", "-no-audio", "-no-boot-anim",
@@ -222,18 +223,10 @@ jobs:
           }
           if (-not $booted) { throw "Android emulator did not finish booting within 600 seconds." }
 
-          New-Item -ItemType Directory -Force -Path "out/emulator" | Out-Null
-          & $adb devices
+          & $adb devices | Out-File -Encoding utf8 "out/emulator/adb-devices.txt"
           & $adb shell getprop ro.build.version.release | Out-File -Encoding utf8 "out/emulator/android-version.txt"
 
-      - name: Install K-Launcher and verify LauncherActivity
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = "Stop"
-          $sdkRoot = $env:ANDROID_HOME
-          if (-not $sdkRoot) { $sdkRoot = $env:ANDROID_SDK_ROOT }
-          $adb = Join-Path $sdkRoot "platform-tools\adb.exe"
-
+          Write-Host "Installing K-Launcher while the emulator process is still attached to this job step..."
           & $adb install "out/app-debug.apk"
           if ($LASTEXITCODE -ne 0) { throw "APK installation failed with exit code $LASTEXITCODE." }
 
