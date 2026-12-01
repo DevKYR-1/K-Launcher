@@ -114,7 +114,7 @@ The generated APK is normally located at:
 app_pojavlauncher/build/outputs/apk/debug/
 ```
 
-The GitHub Actions workflow also downloads optional Java runtime components and the LTW dependency before building. Local builds may require equivalent components to be supplied by the developer environment.
+The GitHub Actions workflow downloads the LTW dependency before building. Java runtimes are fetched on demand by K-Launcher for the selected Minecraft version and device architecture; they are not bundled in the debug APK. Local builds may require the same Gradle and Android SDK dependencies as the CI build.
 
 ## 🧭 Project structure
 
