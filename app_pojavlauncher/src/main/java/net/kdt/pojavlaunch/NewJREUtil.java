@@ -86,9 +86,10 @@ public class NewJREUtil {
 
     /** @return true if everything is good, false otherwise.  */
     public static boolean installNewJreIfNeeded(Activity activity, JMinecraftVersionList.Version versionInfo) {
-        //Now we have the reliable information to check if our runtime settings are good enough
-        if (versionInfo.javaVersion == null || versionInfo.javaVersion.component.equalsIgnoreCase("jre-legacy"))
-            return true;
+        // A missing Java-version field means this profile does not specify a runtime.
+        // The legacy Java 8 component is intentionally not skipped: its JRE is now
+        // downloaded on demand like newer Java versions.
+        if (versionInfo.javaVersion == null) return true;
 
         int gameRequiredVersion = versionInfo.javaVersion.majorVersion;
 
