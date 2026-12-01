@@ -1,5 +1,6 @@
 package net.kdt.pojavlaunch.multirt;
 
+import static net.kdt.pojavlaunch.Architecture.getDeviceArchitecture;
 import static net.kdt.pojavlaunch.Tools.NATIVE_LIB_DIR;
 import static org.apache.commons.io.FileUtils.listFiles;
 
@@ -8,6 +9,8 @@ import android.util.Log;
 
 import com.kdt.mcgui.ProgressLayout;
 
+import net.kdt.pojavlaunch.Architecture;
+import net.kdt.pojavlaunch.NewJREUtil.ExternalRuntime;
 import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.utils.MathUtils;
@@ -36,7 +39,7 @@ public class MultiRTUtils {
     private static final String JAVA_VERSION_STR = "JAVA_VERSION=\"";
     private static final String OS_ARCH_STR = "OS_ARCH=\"";
 
-    public static List<Runtime> getRuntimes() {
+    public static List<Runtime> getInstalledRuntimes() {
         if(!RUNTIME_FOLDER.exists() && !RUNTIME_FOLDER.mkdirs()) {
             throw new RuntimeException("Failed to create runtime directory");
         }
@@ -49,6 +52,25 @@ public class MultiRTUtils {
         else throw new RuntimeException("The runtime directory does not exist");
 
         return runtimes;
+    }
+
+    /** Backwards-compatible alias for existing launcher callers. */
+    public static List<Runtime> getRuntimes() {
+        return getInstalledRuntimes();
+    }
+
+    /** Java versions available for download that are not installed yet. */
+    public static List<ExternalRuntime> getRuntimesToDownload() {
+        List<ExternalRuntime> available = new ArrayList<>();
+        for (ExternalRuntime runtime : ExternalRuntime.values()) {
+            if (getExactJreName(runtime.majorVersion) == null) {
+                // Java 21/25 packages are not published for 32-bit x86.
+                if (!(getDeviceArchitecture() == Architecture.ARCH_X86 && runtime.majorVersion >= 21)) {
+                    available.add(runtime);
+                }
+            }
+        }
+        return available;
     }
 
     public static String getExactJreName(int majorVersion) {
