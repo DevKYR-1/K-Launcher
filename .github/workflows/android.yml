@@ -200,7 +200,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "Could not pre-grant POST_NOTIFICATIONS for the emulator test." }
 
             & $adb shell am force-stop net.kdt.pojavlaunch.debug
-            & $adb shell am start -W -n "net.kdt.pojavlaunch.debug/net.kdt.pojavlaunch.TestStorageActivity"
+            & $adb shell am start -n "net.kdt.pojavlaunch.debug/net.kdt.pojavlaunch.TestStorageActivity"
             if ($LASTEXITCODE -ne 0) { throw "K-Launcher startup activity could not be started." }
 
             # Require LauncherActivity to be resumed and own the focused app window.
