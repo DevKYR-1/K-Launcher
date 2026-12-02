@@ -539,7 +539,8 @@ public class MinecraftDownloader {
 
         @Override
         public void updateProgress(int curr, int max) {
-            int delta = curr - mLastCurr;
+            // A retry restarts the byte counter at zero; treat it as a new attempt.
+            int delta = curr >= mLastCurr ? curr - mLastCurr : curr;
             mProcessedSizeCounter.addAndGet(delta);
             mInternetUsageCounter.addAndGet(delta);
             mLastCurr = curr;
