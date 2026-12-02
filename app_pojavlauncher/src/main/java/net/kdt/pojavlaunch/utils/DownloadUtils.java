@@ -15,7 +15,9 @@ import org.apache.commons.io.*;
 @SuppressWarnings("IOStreamConstructor")
 public class DownloadUtils {
     public static final String USER_AGENT = Tools.APP_NAME;
-    private static final int TIME_OUT = 10000;
+    private static final int CONNECT_TIMEOUT = 20000;
+    private static final int READ_TIMEOUT = 60000;
+    private static final int MAX_DOWNLOAD_ATTEMPTS = 5;
 
     public static void download(String url, OutputStream os) throws IOException {
         download(new URL(url), os);
@@ -27,8 +29,8 @@ public class DownloadUtils {
             // System.out.println("Connecting: " + url.toString());
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestProperty("User-Agent", USER_AGENT);
-            conn.setConnectTimeout(TIME_OUT);
-            conn.setReadTimeout(TIME_OUT);
+            conn.setConnectTimeout(CONNECT_TIMEOUT);
+            conn.setReadTimeout(READ_TIMEOUT);
             conn.setDoInput(true);
             conn.connect();
             if (conn.getResponseCode() != HttpURLConnection.HTTP_OK) {
@@ -67,27 +69,64 @@ public class DownloadUtils {
     public static void downloadFileMonitored(String urlInput, File outputFile, @Nullable byte[] buffer,
                                              Tools.DownloaderFeedback monitor) throws IOException {
         FileUtils.ensureParentDirectory(outputFile);
+        File temporaryFile = new File(outputFile.getAbsolutePath() + ".part");
+        if (buffer == null) buffer = new byte[65535];
+        IOException lastError = null;
 
-        HttpURLConnection conn = (HttpURLConnection) new URL(urlInput).openConnection();
-        conn.setConnectTimeout(TIME_OUT);
-        conn.setReadTimeout(TIME_OUT);
-        InputStream readStr = conn.getInputStream();
-        try (FileOutputStream fos = new FileOutputStream(outputFile)) {
-            int current;
-            int overall = 0;
-            int length = conn.getContentLength();
-
-            if (buffer == null) buffer = new byte[65535];
-
-            while ((current = readStr.read(buffer)) != -1) {
-                overall += current;
-                fos.write(buffer, 0, current);
-                monitor.updateProgress(overall, length);
+        for (int attempt = 1; attempt <= MAX_DOWNLOAD_ATTEMPTS; attempt++) {
+            HttpURLConnection conn = null;
+            long progressOffset = 0;
+            try {
+                if (temporaryFile.exists() && !temporaryFile.delete()) {
+                    throw new IOException("Unable to clear incomplete download: " + temporaryFile);
+                }
+                conn = (HttpURLConnection) new URL(urlInput).openConnection();
+                conn.setRequestProperty("User-Agent", USER_AGENT);
+                conn.setConnectTimeout(CONNECT_TIMEOUT);
+                conn.setReadTimeout(READ_TIMEOUT);
+                conn.setInstanceFollowRedirects(true);
+                conn.connect();
+                int response = conn.getResponseCode();
+                if (response != HttpURLConnection.HTTP_OK) {
+                    throw new IOException("Server returned HTTP " + response + ": " + conn.getResponseMessage());
+                }
+                int length = conn.getContentLength();
+                try (InputStream input = conn.getInputStream();
+                     FileOutputStream output = new FileOutputStream(temporaryFile)) {
+                    int current;
+                    int overall = 0;
+                    while ((current = input.read(buffer)) != -1) {
+                        output.write(buffer, 0, current);
+                        overall += current;
+                        monitor.updateProgress(overall, length);
+                    }
+                    output.getFD().sync();
+                }
+                if (outputFile.exists() && !outputFile.delete()) {
+                    throw new IOException("Unable to replace destination file: " + outputFile);
+                }
+                if (!temporaryFile.renameTo(outputFile)) {
+                    throw new IOException("Unable to finalize downloaded file: " + outputFile);
+                }
+                return;
+            } catch (IOException error) {
+                lastError = new IOException("Download attempt " + attempt + "/" +
+                        MAX_DOWNLOAD_ATTEMPTS + " failed for " + urlInput, error);
+                Log.w("DownloadUtils", lastError.getMessage(), error);
+                if (attempt < MAX_DOWNLOAD_ATTEMPTS) {
+                    try {
+                        Thread.sleep(Math.min(1000L * attempt, 5000L));
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        throw new IOException("Download interrupted: " + urlInput, interrupted);
+                    }
+                }
+            } finally {
+                if (conn != null) conn.disconnect();
             }
-            conn.disconnect();
-        } catch (IOException e) {
-            throw new IOException("Unable to download from " + urlInput, e);
         }
+        if (temporaryFile.exists()) temporaryFile.delete();
+        throw lastError == null ? new IOException("Download failed: " + urlInput) : lastError;
     }
 
     public static <T> T downloadStringCached(String url, String cacheName, ParseCallback<T> parseCallback) throws IOException, ParseException{
@@ -151,12 +190,31 @@ public class DownloadUtils {
         int attempts = 0;
         boolean fileOkay = verifyFile(outputFile, sha1);
         T result = null;
-        while (attempts < 5 && !fileOkay){
+        IOException lastDownloadError = null;
+        while (attempts < MAX_DOWNLOAD_ATTEMPTS && !fileOkay) {
             attempts++;
-            downloadFile(downloadFunction);
+            try {
+                downloadFile(downloadFunction);
+                lastDownloadError = null;
+            } catch (IOException error) {
+                lastDownloadError = error;
+                Log.w("DownloadUtils", "Download attempt " + attempts + " failed", error);
+                if (attempts < MAX_DOWNLOAD_ATTEMPTS) {
+                    try {
+                        Thread.sleep(Math.min(1000L * attempts, 5000L));
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        throw new IOException("Download interrupted", interrupted);
+                    }
+                }
+            }
             fileOkay = verifyFile(outputFile, sha1);
         }
-        if(!fileOkay) throw new SHA1VerificationException("SHA1 verifcation failed after 5 download attempts");
+        if (!fileOkay) {
+            if (lastDownloadError != null) throw lastDownloadError;
+            throw new SHA1VerificationException("SHA1 verification failed after " +
+                    MAX_DOWNLOAD_ATTEMPTS + " download attempts");
+        }
         return result;
     }
 
