@@ -171,3 +171,13 @@ This project builds on work from the **PojavLauncher** project and its contribut
 [Back to top](#k-launcher)
 
 </div>
+
+---
+
+<div align="center">
+
+**📥 Download the debug APK / Debug APK'yı indir**
+
+[K-Launcher-debug.apk](https://github.com/DevKYR-1/K-Launcher/releases/download/k-launcher-latest/K-Launcher-debug.apk) · [Release page / Release sayfası](https://github.com/DevKYR-1/K-Launcher/releases/tag/k-launcher-latest)
+
+</div>
