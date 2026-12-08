@@ -1,5 +1,10 @@
 name: Android CI
 
+# Jobs: build (debug APK + unit tests) -> emulator-startup-test (installs the APK in a real Android emulator, starts the
+# launcher and fails if it does not reach LauncherActivity or crashes) -> publish (pre-release with the tested APK).
+# The emulator job runs on Linux with KVM. The old Windows job could not register an emulator device (no hardware
+# acceleration on hosted Windows runners) and was removed.
+
 on:
   pull_request:
     branches-ignore:
@@ -53,6 +58,19 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      # Tests of the download engine (HTTP statuses, retries, SHA-1, half downloaded files), the account/session rules,
+      # the error messages and the bug report. They run against a local HTTP server, no internet needed.
+      - name: Unit tests
+        run: gradle :app_pojavlauncher:testDebugUnitTest
+
+      - name: Upload unit test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-report
+          path: app_pojavlauncher/build/reports/tests/testDebugUnitTest
+          if-no-files-found: ignore
+
       - name: Build Google Play .aab
         if: github.repository_owner == 'PojavLauncherTeam' && github.ref_name == 'v3_openjdk'
         run: |
@@ -98,9 +116,66 @@ jobs:
           track: internal
           inAppUpdatePriority: 5
 
-  emulator-test-windows:
+  emulator-startup-test:
     needs: build
-    runs-on: windows-2022
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download debug APK
+        uses: actions/download-artifact@v4
+        with:
+          name: app-debug
+          path: out/
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Installs the APK, starts K-Launcher and checks LauncherActivity, the log and the data folders.
+      # The script exits with an error when a check fails, so this step (and the run) is red then.
+      # It does not start Minecraft and does not take screenshots.
+      - name: Start K-Launcher in an Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          ram-size: 3072M
+          disk-size: 4096M
+          emulator-boot-timeout: 900
+          script: bash .github/ci/launcher-startup-test.sh out/app-debug.apk out/emulator
+
+      - name: Show the result in the run summary
+        if: always()
+        run: |
+          {
+            echo '### K-Launcher emulator startup test (Android 14, x86_64)'
+            echo '```'
+            cat out/emulator/summary.txt 2>/dev/null || echo 'no summary: the emulator did not start the test'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload emulator logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k-launcher-emulator-logs
+          path: out/emulator/
+          if-no-files-found: warn
+
+  publish:
+    # Only an APK that started in the emulator is published.
+    needs: [build, emulator-startup-test]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/v3_openjdk' && github.repository == 'DevKYR-1/K-Launcher'
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
     steps:
       - name: Download debug APK
         uses: actions/download-artifact@v4
@@ -108,214 +183,50 @@ jobs:
           name: app-debug
           path: out/
 
-      - name: Set up JDK 17 for Android SDK tools
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
-
-      - name: Install Android emulator components and create AVD
-        shell: pwsh
+      - name: Publish pre-release with the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
-          $ErrorActionPreference = "Stop"
-          $sdkRoot = $env:ANDROID_HOME
-          if (-not $sdkRoot) { $sdkRoot = $env:ANDROID_SDK_ROOT }
-          if (-not $sdkRoot) { throw "ANDROID_HOME / ANDROID_SDK_ROOT was not set by setup-android." }
+          set -uo pipefail
+          tag=k-launcher-latest
+          cp out/app-debug.apk out/K-Launcher-debug.apk
+          cat > "$RUNNER_TEMP/notes.md" <<'EOF'
+          **K-Launcher** debug build (branch `v3_openjdk`), based on the discontinued [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher) (LGPLv3).
+          This APK installed and started in an Android 14 emulator (x86_64) in CI: LauncherActivity opened and the log had no crash.
+          Not tested: Microsoft login, game downloads, starting Minecraft, real phones (ARM).
 
-          $sdkManager = Get-ChildItem (Join-Path $sdkRoot "cmdline-tools") -Recurse -Filter "sdkmanager.bat" |
-            Select-Object -First 1 -ExpandProperty FullName
-          if (-not $sdkManager) { throw "sdkmanager.bat was not found." }
+          - Installs next to the original PojavLauncher (package `net.kdt.pojavlaunch.debug`).
+          - A Local account cannot download game files (rule of the launcher): sign in once with a Microsoft account that owns Minecraft: Java Edition and press Play to download a version.
+          - The launcher can write a bug report ("Share logs") with tokens hidden. See `NOTICE-K-Launcher.md` for what was changed and the credits.
+          - Not affiliated with Mojang, Microsoft or the PojavLauncher team.
+          EOF
+          printf '\nBuilt from commit %s (%s UTC).\n' "${GITHUB_SHA:0:7}" "$(date -u '+%Y-%m-%d %H:%M')" >> "$RUNNER_TEMP/notes.md"
 
-          & $sdkManager "--install" "platform-tools" "platforms;android-35" "emulator" "system-images;android-35;google_apis;x86_64"
-          if ($LASTEXITCODE -ne 0) { throw "Android SDK component installation failed with exit code $LASTEXITCODE." }
-
-          $avdManager = Get-ChildItem (Join-Path $sdkRoot "cmdline-tools") -Recurse -Filter "avdmanager.bat" |
-            Select-Object -First 1 -ExpandProperty FullName
-          if (-not $avdManager) { throw "avdmanager.bat was not found." }
-
-          & $avdManager create avd --name "KLauncherWindowsCI" --package "system-images;android-35;google_apis;x86_64" --device "pixel_2" --force
-          if ($LASTEXITCODE -ne 0) { throw "AVD creation failed with exit code $LASTEXITCODE." }
-
-      - name: Boot emulator, install K-Launcher and verify LauncherActivity
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = "Stop"
-          $sdkRoot = $env:ANDROID_HOME
-          if (-not $sdkRoot) { $sdkRoot = $env:ANDROID_SDK_ROOT }
-          $emulator = Join-Path $sdkRoot "emulator\emulator.exe"
-          $adb = Join-Path $sdkRoot "platform-tools\adb.exe"
-          New-Item -ItemType Directory -Force -Path "out/emulator" | Out-Null
-
-          if (-not (Test-Path $emulator)) { throw "Android emulator executable not found: $emulator" }
-          if (-not (Test-Path $adb)) { throw "adb executable not found: $adb" }
-
-          & $emulator -version 2>&1 | Out-File -Encoding utf8 "out/emulator/emulator-version.txt"
-          Write-Host "Checking Windows hypervisor support (diagnostic only)..."
-          & $emulator -accel-check 2>&1 | Tee-Object -FilePath "out/emulator/acceleration-check.txt"
-          # A successful accel-check does not guarantee that WHPX can create a VM
-          # partition on a hosted runner. Detect that separately and fall back to TCG.
-
-          function Start-KLauncherEmulator([bool]$Software) {
-            $arguments = @(
-              "-avd", "KLauncherWindowsCI",
-              "-no-window", "-no-audio", "-no-boot-anim",
-              "-gpu", "swiftshader",
-              "-no-snapshot", "-wipe-data", "-verbose"
-            )
-            if ($Software) {
-              $arguments += @("-accel", "off")
-              $env:ANDROID_I_WANT_MY_TCG = "yes"
-              $out = Join-Path (Get-Location) "out/emulator/emulator-tcg-stdout.txt"
-              $err = Join-Path (Get-Location) "out/emulator/emulator-tcg-stderr.txt"
-              Write-Host "Starting software-emulated Android VM (WHPX is unavailable on this runner)."
-            } else {
-              $out = Join-Path (Get-Location) "out/emulator/emulator-stdout.txt"
-              $err = Join-Path (Get-Location) "out/emulator/emulator-stderr.txt"
-              Write-Host "Starting Android VM with automatic hardware acceleration."
-            }
-            return Start-Process -FilePath $emulator -ArgumentList $arguments -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+          # The old release is never deleted before the new APK is in place (a failed re-creation would leave an empty page).
+          publish() {
+            if gh release view "$tag" -R "$REPO" > /dev/null 2>&1; then
+              echo "release $tag exists: replacing the APK"
+              gh release upload "$tag" out/K-Launcher-debug.apk -R "$REPO" --clobber || return 1
+              gh release edit "$tag" -R "$REPO" --prerelease \
+                --title "K-Launcher debug build (latest)" \
+                --notes-file "$RUNNER_TEMP/notes.md" || return 1
+              # Bring the tag to the built commit. The APK is already replaced, so this part may fail without a failed run.
+              gh api -X PATCH "repos/$REPO/git/refs/tags/$tag" -f sha="$GITHUB_SHA" -F force=true > /dev/null \
+                || echo "::warning::the APK was replaced, but the tag $tag could not be moved to $GITHUB_SHA"
+            else
+              echo "no release $tag yet: creating it"
+              gh release create "$tag" out/K-Launcher-debug.apk -R "$REPO" \
+                --target "$GITHUB_SHA" \
+                --prerelease \
+                --title "K-Launcher debug build (latest)" \
+                --notes-file "$RUNNER_TEMP/notes.md" || return 1
+            fi
           }
-
-          function Get-ConnectedEmulatorSerial {
-            $devices = (& $adb devices 2>$null | Out-String)
-            if ($devices -match "(?m)^\s*(emulator-\d+)\s+device\s*$") {
-              return $Matches[1]
-            }
-            return $null
-          }
-
-          function Stop-EmulatorProcess($process) {
-            if ($process -and -not $process.HasExited) {
-              try { $process.Kill($true); $process.WaitForExit(10000) } catch { }
-            }
-          }
-
-          & $adb start-server
-          $proc = Start-KLauncherEmulator $false
-          $deviceSerial = $null
-          $useSoftwareEmulation = $false
-
-          # Wait for ADB transport first. Never block on 'adb shell' while no device exists.
-          for ($i = 0; $i -lt 60; $i++) {
-            if ($proc.HasExited) {
-              $useSoftwareEmulation = $true
-              break
-            }
-            $deviceSerial = Get-ConnectedEmulatorSerial
-            if ($deviceSerial) { break }
-
-            $emulatorError = ""
-            if (Test-Path "out/emulator/emulator-stderr.txt") {
-              $emulatorError = Get-Content "out/emulator/emulator-stderr.txt" -Raw
-            }
-            if ($emulatorError -match "WHPX: Failed to setup partition|failed to initialize WHPX") {
-              Write-Host "WHPX partition creation failed; switching to software emulation."
-              $useSoftwareEmulation = $true
-              break
-            }
-            Start-Sleep -Seconds 5
-          }
-
-          if (-not $deviceSerial) {
-            Stop-EmulatorProcess $proc
-            if (-not $useSoftwareEmulation) {
-              Write-Host "Hardware-accelerated emulator did not expose an ADB device; switching to software emulation."
-              $useSoftwareEmulation = $true
-            }
-            if ($useSoftwareEmulation) {
-              $proc = Start-KLauncherEmulator $true
-              for ($i = 0; $i -lt 180; $i++) {
-                if ($proc.HasExited) {
-                  if (Test-Path "out/emulator/emulator-tcg-stderr.txt") { Get-Content "out/emulator/emulator-tcg-stderr.txt" -Tail 120 }
-                  throw "Software Android emulator exited with code $($proc.ExitCode)."
-                }
-                $deviceSerial = Get-ConnectedEmulatorSerial
-                if ($deviceSerial) { break }
-                Start-Sleep -Seconds 5
-              }
-            }
-          }
-
-          if (-not $deviceSerial) {
-            throw "Android emulator did not register an ADB device. See emulator stdout/stderr artifacts."
-          }
-
-          Write-Host "ADB device connected: $deviceSerial"
-          $booted = $false
-          $bootIterations = if ($useSoftwareEmulation) { 180 } else { 120 }
-          for ($i = 0; $i -lt $bootIterations; $i++) {
-            if ($proc.HasExited) { throw "Android emulator exited before Android finished booting (code $($proc.ExitCode))." }
-            $state = (& $adb -s $deviceSerial shell getprop sys.boot_completed 2>$null | Out-String).Trim()
-            if ($state -eq "1") { $booted = $true; break }
-            Start-Sleep -Seconds 5
-          }
-          if (-not $booted) { throw "Android emulator did not finish booting within the allotted time." }
-
-          & $adb -s $deviceSerial devices | Out-File -Encoding utf8 "out/emulator/adb-devices.txt"
-          & $adb -s $deviceSerial shell getprop ro.build.version.release | Out-File -Encoding utf8 "out/emulator/android-version.txt"
-
-          Write-Host "Installing K-Launcher..."
-          & $adb -s $deviceSerial install "out/app-debug.apk"
-          if ($LASTEXITCODE -ne 0) { throw "APK installation failed with exit code $LASTEXITCODE." }
-
-          # Grant first-run notification permission in this disposable CI emulator.
-          & $adb -s $deviceSerial shell pm grant net.kdt.pojavlaunch.debug android.permission.POST_NOTIFICATIONS
-          if ($LASTEXITCODE -ne 0) { throw "Could not pre-grant POST_NOTIFICATIONS for the emulator test." }
-
-          & $adb -s $deviceSerial shell am force-stop net.kdt.pojavlaunch.debug
-          & $adb -s $deviceSerial shell am start -n "net.kdt.pojavlaunch.debug/net.kdt.pojavlaunch.TestStorageActivity"
-          if ($LASTEXITCODE -ne 0) { throw "K-Launcher startup activity could not be started." }
-
-          # Require LauncherActivity to be resumed and own the focused app window.
-          $launcherReady = $false
-          for ($i = 0; $i -lt 120; $i++) {
-            if ($proc.HasExited) { throw "Android emulator exited while waiting for launcher UI." }
-            $activities = (& $adb -s $deviceSerial shell dumpsys activity activities 2>$null | Out-String)
-            $windowState = (& $adb -s $deviceSerial shell dumpsys window 2>$null | Out-String)
-            $isResumed = $activities -match "ResumedActivity:.*net\.kdt\.pojavlaunch\.debug/net\.kdt\.pojavlaunch\.LauncherActivity"
-            $focusLine = ($windowState -split "\r?\n" | Where-Object { $_ -match "mCurrentFocus" } | Select-Object -First 1 | Out-String).Trim()
-            $isFocused = $focusLine -match "net\.kdt\.pojavlaunch\.debug"
-            if ($isResumed -and $isFocused) {
-              $launcherReady = $true
-              break
-            }
-            Start-Sleep -Seconds 2
-          }
-
-          if (-not $launcherReady) {
-            & $adb -s $deviceSerial shell dumpsys activity activities | Out-File -Encoding utf8 "out/emulator/activity-state.txt"
-            & $adb -s $deviceSerial shell dumpsys window | Out-File -Encoding utf8 "out/emulator/window-state.txt"
-            throw "LauncherActivity did not become the resumed and focused screen."
-          }
-
-          Start-Sleep -Seconds 4
-          & $adb -s $deviceSerial shell uiautomator dump --compressed /sdcard/k-launcher-ui.xml | Out-File -Encoding utf8 "out/emulator/uiautomator-dump.txt"
-          & $adb -s $deviceSerial pull /sdcard/k-launcher-ui.xml "out/emulator/k-launcher-ui.xml"
-          if ($LASTEXITCODE -ne 0 -or -not (Test-Path "out/emulator/k-launcher-ui.xml")) {
-            throw "Could not capture the launcher UI hierarchy."
-          }
-          $uiHierarchy = Get-Content "out/emulator/k-launcher-ui.xml" -Raw
-          if ($uiHierarchy -notmatch "play_button" -or $uiHierarchy -notmatch "mc_version_spinner") {
-            throw "Launcher main menu controls (Play / Minecraft version) are missing from the rendered UI."
-          }
-
-          & $adb -s $deviceSerial exec-out screencap -p > "out/emulator/k-launcher.png"
-          if (-not (Test-Path "out/emulator/k-launcher.png") -or (Get-Item "out/emulator/k-launcher.png").Length -lt 10000) {
-            throw "Launcher screenshot was not captured correctly."
-          }
-          & $adb -s $deviceSerial shell dumpsys activity activities | Out-File -Encoding utf8 "out/emulator/activity-state.txt"
-          & $adb -s $deviceSerial shell dumpsys window | Out-File -Encoding utf8 "out/emulator/window-state.txt"
-          & $adb -s $deviceSerial logcat -d -t 6000 | Out-File -Encoding utf8 "out/emulator/logcat.txt"
-
-      - name: Upload Windows emulator test logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: k-launcher-windows-emulator-logs
-          path: out/emulator/
-          if-no-files-found: warn
+          for attempt in 1 2 3; do
+            if publish; then exit 0; fi
+            echo "publishing failed (attempt $attempt of 3)"
+            sleep $((attempt * 15))
+          done
+          echo "::error::The release could not be published. The built APK is still in the 'app-debug' artifact of this run."
+          exit 1

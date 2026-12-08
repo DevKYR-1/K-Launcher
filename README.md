@@ -85,6 +85,8 @@ Runtime downloads are supplied by the upstream Android OpenJDK build project. Th
 4. Download the available `app-debug` artifact.
 5. Install the APK on a compatible Android device.
 
+The APK of the last run that passed the emulator startup test is also attached to the [`k-launcher-latest` pre-release](https://github.com/DevKYR-1/K-Launcher/releases/tag/k-launcher-latest).
+
 Debug artifacts are development builds. They are not a stable release or a Play Store distribution.
 
 ### Build from source
@@ -146,6 +148,10 @@ Please check existing [issues](https://github.com/DevKYR-1/K-Launcher/issues) be
 - Minecraft: Java Edition and its assets are not included in this repository. Use game files and accounts you are authorized to access.
 - Do not share account credentials, access tokens, private logs or other sensitive information in issues.
 - Renderer and runtime support can vary significantly between devices.
+- **Local and Microsoft accounts:** a Local account can start Minecraft versions that are already installed, but it cannot download game files. This is the launcher's licence rule and it is not bypassed. Sign in once with a Microsoft account that owns Minecraft: Java Edition and press Play to download a version; after that, a Local account can play that installed version offline. Pressing Play with a Local account on a version that is not installed shows a message that explains this (technical details go to `launcher-log.txt`).
+- **Bug reports:** *Share logs* creates one file (`K-Launcher-report.txt`) with the device, settings, launcher log and the end of the game log. Tokens and passwords are replaced by `[hidden]` before the file is written; still look it over before posting it.
+- The debug build installs as `net.kdt.pojavlaunch.debug`, next to an official PojavLauncher, and does not share its data.
+- Every CI run installs the debug APK in an Android emulator and checks that K-Launcher starts without crashing. This checks the launcher screens only: Microsoft login, game downloads and starting Minecraft are not covered, and an emulator is not a real phone. See [`NOTICE-K-Launcher.md`](./NOTICE-K-Launcher.md) for the list of download/account/CI changes.
 - This repository's license and third-party component licenses must be respected when redistributing modified builds.
 
 ## 📜 License & acknowledgements
